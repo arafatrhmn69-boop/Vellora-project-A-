@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Vellora V logo">
+  <!-- Simple local SVG: no external image library needed. -->
+  <rect width="64" height="64" rx="14" fill="#101010"/>
+  <rect x="3" y="3" width="58" height="58" rx="12" fill="none" stroke="#c9a24b" stroke-width="2"/>
+  <path d="M14 17 L29 48 H35 L50 17 H42 L32 39 L22 17 Z" fill="#e8cf94"/>
+  <circle cx="32" cy="12" r="2.2" fill="#c9a24b"/>
+</svg>

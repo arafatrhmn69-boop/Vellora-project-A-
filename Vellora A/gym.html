@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vellora Gym Accessories: gloves, thermal inner, belts, wraps, shakers and recovery gear.">
+  <title>Gym Accessories | Vellora</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+
+  <style>
+    /* Page-only helper styles. */
+    .gym-toolbar .form-control, .gym-toolbar .form-select { min-height: 47px; }
+    .gym-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .gym-hero-card small { line-height: 1.6; display: block; margin-top: .3rem; }
+  </style>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <noscript>
+    <div class="alert alert-dark m-0 rounded-0 text-center">Please enable JavaScript to browse the Vellora gym collection.</div>
+  </noscript>
+
+  <main>
+    <section class="gym-hero">
+      <div class="container">
+        <div class="row align-items-center g-5">
+          <div class="col-lg-7">
+            <span class="eyebrow text-gold">The complete gym edit</span>
+            <h1>Train prepared. <em>Recover better.</em></h1>
+            <p>From grip gloves and thermal inner layers to lifting belts, support wraps, towels, shaker bottles, jump ropes and recovery tools — everything needed for the gym in one place.</p>
+            <div class="hero-actions">
+              <a class="btn btn-gold btn-lg" href="#gymCollection">Shop gym gear</a>
+              <a class="btn btn-outline-gold btn-lg" href="products.html?category=gym-accessories">See all gym products</a>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat"><strong id="gymCount">15</strong><span>Gym essentials</span></div>
+              <div class="hero-stat"><strong>5★</strong><span>Comfort focused</span></div>
+              <div class="hero-stat"><strong>M/W</strong><span>Men &amp; women</span></div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="gym-hero-card">
+              <img src="https://picsum.photos/seed/vellora-gym-kit/700/600" alt="Vellora gym kit" onerror="this.onerror=null;this.src='https://placehold.co/700x600/111111/c8a45d?text=Vellora';">
+              <strong>Build a complete kit</strong>
+              <small>Gloves · Thermal inner · Belt · Wraps · Shaker · Towel · Recovery</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="benefit-strip">
+      <div class="container">
+        <div class="row g-2">
+          <div class="col-6 col-lg-3"><div class="benefit"><span>✓</span><div><strong>Grip &amp; control</strong><small>Gloves, straps and wraps</small></div></div></div>
+          <div class="col-6 col-lg-3"><div class="benefit"><span>✓</span><div><strong>Layer smart</strong><small>Thermal inner pieces</small></div></div></div>
+          <div class="col-6 col-lg-3"><div class="benefit"><span>✓</span><div><strong>Stay hydrated</strong><small>Shakers and bottles</small></div></div></div>
+          <div class="col-6 col-lg-3"><div class="benefit"><span>✓</span><div><strong>Recover well</strong><small>Sleeves and massage tools</small></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-5" id="gymCollection">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Gym collection</span>
+          <h2 class="section-title">Everything for your next session</h2>
+          <p class="section-subtitle">Filter by gear type, search by name, or sort by price. Add individual pieces or start with the three-part starter kit below.</p>
+        </div>
+
+        <div class="filter-panel gym-toolbar mb-4">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+              <label class="filter-label" for="gymSearch">Search gym gear</label>
+              <input id="gymSearch" class="form-control" type="search" placeholder="Gloves, thermal, belt, shaker...">
+            </div>
+            <div class="col-md-4">
+              <label class="filter-label" for="gymGroupFilter">Gear type</label>
+              <select id="gymGroupFilter" class="form-select"></select>
+            </div>
+            <div class="col-md-3">
+              <label class="filter-label" for="gymSort">Sort by</label>
+              <select id="gymSort" class="form-select">
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price low</option>
+                <option value="price-desc">Price high</option>
+                <option value="name-asc">Name A–Z</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-top">
+            <span class="filter-label d-block mb-2">Quick gear filter</span>
+            <div id="gymChips" class="gym-chips"></div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span id="gymResultText" class="result-line">Showing gym essentials</span>
+          <button id="gymReset" class="reset-link" type="button">Reset filters</button>
+        </div>
+
+        <div id="gymGrid" class="row g-4"></div>
+      </div>
+    </section>
+
+    <section class="py-5 bg-soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Three easy steps</span>
+          <h2 class="section-title">Build your kit</h2>
+        </div>
+        <div class="row g-4">
+          <div class="col-md-4"><div class="kit-card"><div class="kit-number">01</div><h4>Protect your grip</h4><p>Start with training gloves, wrist wraps and anti-slip lifting straps for more controlled sets.</p></div></div>
+          <div class="col-md-4"><div class="kit-card"><div class="kit-number">02</div><h4>Layer for comfort</h4><p>Thermal compression innerwear, support sleeves and breathable socks keep you comfortable through a full session.</p></div></div>
+          <div class="col-md-4"><div class="kit-card"><div class="kit-number">03</div><h4>Hydrate &amp; recover</h4><p>A shaker, microfibre towel, jump rope and massage ball complete the warm-up-to-recovery routine.</p></div></div>
+        </div>
+
+        <div class="gym-cta mt-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div>
+            <h3 class="mb-2">Short on time? Add the starter kit.</h3>
+            <p class="mb-0" style="color:rgba(255,255,255,.7);">One click adds gloves, a thermal inner and a shaker bottle to your cart.</p>
+          </div>
+          <button id="addStarterKit" class="btn btn-gold btn-lg" type="button">Add starter kit</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // gym.html uses the same product array, filtered to the gym category.
+    document.addEventListener("DOMContentLoaded", function () {
+      VelloraUI.mountLayout();
+
+      const gymProducts = VelloraUI.products().filter(function (product) {
+        return product.category === "gym-accessories";
+      });
+      const search = document.getElementById("gymSearch");
+      const groupFilter = document.getElementById("gymGroupFilter");
+      const sort = document.getElementById("gymSort");
+      const chips = document.getElementById("gymChips");
+      const grid = document.getElementById("gymGrid");
+      const result = document.getElementById("gymResultText");
+      const reset = document.getElementById("gymReset");
+      const starterKit = document.getElementById("addStarterKit");
+
+      // Collect unique gear groups, e.g. Gloves, Thermal Inner, Recovery.
+      const groups = [];
+      gymProducts.forEach(function (product) {
+        if (product.gymGroup && groups.indexOf(product.gymGroup) === -1) groups.push(product.gymGroup);
+      });
+
+      groupFilter.innerHTML = '<option value="all">All gym gear</option>' + groups.map(function (group) {
+        return '<option value="' + VelloraUI.escapeHtml(group) + '">' + VelloraUI.escapeHtml(group) + "</option>";
+      }).join("");
+
+      chips.innerHTML = '<button type="button" class="filter-pill active" data-gym-group="all">All gear</button>' +
+        groups.map(function (group) {
+          return '<button type="button" class="filter-pill" data-gym-group="' +
+            VelloraUI.escapeHtml(group) + '">' + VelloraUI.escapeHtml(group) + "</button>";
+        }).join("");
+
+      document.getElementById("gymCount").textContent = gymProducts.length;
+
+      function updateChips() {
+        chips.querySelectorAll("[data-gym-group]").forEach(function (pill) {
+          pill.classList.toggle("active", pill.getAttribute("data-gym-group") === groupFilter.value);
+        });
+      }
+
+      function render() {
+        const list = VelloraUI.filterProducts({
+          query: search.value,
+          category: "gym-accessories",
+          gymGroup: groupFilter.value,
+          sort: sort.value
+        });
+        VelloraUI.renderProductGrid(grid, list, "No gym gear matches that search. Try another word or reset the filters.");
+        result.textContent = list.length + " gym essentials found";
+        updateChips();
+      }
+
+      search.addEventListener("input", render);
+      groupFilter.addEventListener("change", render);
+      sort.addEventListener("change", render);
+
+      chips.addEventListener("click", function (event) {
+        if (!event.target || typeof event.target.closest !== "function") return;
+        const pill = event.target.closest("[data-gym-group]");
+        if (!pill) return;
+        groupFilter.value = pill.getAttribute("data-gym-group");
+        render();
+      });
+
+      reset.addEventListener("click", function () {
+        search.value = "";
+        groupFilter.value = "all";
+        sort.value = "featured";
+        render();
+      });
+
+      // Add three useful products directly to localStorage cart.
+      starterKit.addEventListener("click", function () {
+        ["gym-accessories-01", "gym-accessories-02", "gym-accessories-08"].forEach(function (id) {
+          VelloraCart.addItem(id, 1);
+        });
+        VelloraUI.toast("Gloves, thermal inner and shaker bottle were added.", "Starter kit added");
+      });
+
+      render();
+    });
+  </script>
+</body>
+</html>

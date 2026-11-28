@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vellora product details with five photos, specifications and ordering.">
+  <title>Product Details | Vellora</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+
+  <style>
+    /* Only small page-specific details live here. */
+    .detail-shell { padding-top: 1.5rem; }
+    .detail-buy-row .qty-control { flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <noscript>
+    <div class="alert alert-dark m-0 rounded-0 text-center">JavaScript is required to load a product from the ?id= URL parameter.</div>
+  </noscript>
+
+  <main>
+    <!-- Breadcrumb is filled by the page script after the product is known. -->
+    <section class="py-3 bg-white border-bottom">
+      <div class="container">
+        <nav aria-label="breadcrumb">
+          <ol id="productBreadcrumb" class="breadcrumb mb-0"></ol>
+        </nav>
+      </div>
+    </section>
+
+    <section class="py-4 py-lg-5 detail-shell">
+      <div class="container">
+        <div id="productDetail">
+          <div class="text-center py-5">Loading product...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-5 bg-soft">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Complete the look</span>
+          <h2 class="section-title">You may also like</h2>
+        </div>
+        <div id="relatedGrid" class="row g-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // product.html is ONE dynamic page. It reads ?id=... and loads that product.
+    document.addEventListener("DOMContentLoaded", function () {
+      VelloraUI.mountLayout();
+
+      const requestedId = VelloraUI.getParam("id");
+      let product = requestedId ? VelloraUI.getProductById(requestedId) : null;
+      if (!product) {
+        product = VelloraUI.products()[0];
+        if (requestedId) {
+          VelloraUI.toast("That product was not found. Showing a Vellora bestseller instead.", "Product lookup");
+        }
+      }
+
+      const fallback = "https://placehold.co/900x1100/111111/c8a45d?text=Vellora";
+      // products.js always gives five links; the fallback keeps this page safe.
+      const images = product.images && product.images.length >= 5
+        ? product.images
+        : [fallback, fallback, fallback, fallback, fallback];
+
+      document.title = product.name + " | Vellora";
+
+      // Breadcrumb, specification rows and thumbnails are built from product data.
+      document.getElementById("productBreadcrumb").innerHTML =
+        '<li class="breadcrumb-item"><a href="index.html">Home</a></li>' +
+        '<li class="breadcrumb-item"><a href="products.html">Products</a></li>' +
+        '<li class="breadcrumb-item"><a href="products.html?category=' + encodeURIComponent(product.category) + '">' +
+        VelloraUI.escapeHtml(product.categoryName) + '</a></li>' +
+        '<li class="breadcrumb-item active" aria-current="page">' + VelloraUI.escapeHtml(product.name) + '</li>';
+
+      const specRows = Object.keys(product.specs || {}).map(function (key) {
+        return '<tr><th scope="row">' + VelloraUI.escapeHtml(key) + '</th><td>' +
+          VelloraUI.escapeHtml(product.specs[key]) + '</td></tr>';
+      }).join("");
+
+      const thumbnails = images.map(function (src, index) {
+        return '<button type="button" class="thumb-btn' + (index === 0 ? " active" : "") +
+          '" data-photo-index="' + index + '" aria-label="Show photo ' + (index + 1) + '">' +
+          '<img src="' + VelloraUI.escapeHtml(src) + '" alt="' + VelloraUI.escapeHtml(product.name) +
+          ' thumbnail ' + (index + 1) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + fallback + '\';"></button>';
+      }).join("");
+
+      const oldPrice = product.oldPrice
+        ? '<span class="old-price">' + VelloraUI.money(product.oldPrice) + '</span>'
+        : "";
+      const badge = product.badge
+        ? '<span class="product-badge position-static d-inline-block mb-2">' + VelloraUI.escapeHtml(product.badge) + '</span>'
+        : "";
+
+      document.getElementById("productDetail").innerHTML = `
+        <div class="row g-5">
+          <div class="col-lg-6">
+            <div class="product-gallery">
+              <div class="gallery-main">
+                <img id="mainProductImage" src="${VelloraUI.escapeHtml(images[0])}" alt="${VelloraUI.escapeHtml(product.name)} photo 1" onerror="this.onerror=null;this.src='${fallback}';">
+                <span id="galleryCounter" class="gallery-counter">Photo 1 / ${images.length}</span>
+                <button id="prevPhoto" class="gallery-arrow prev" type="button" aria-label="Previous photo">‹</button>
+                <button id="nextPhoto" class="gallery-arrow next" type="button" aria-label="Next photo">›</button>
+              </div>
+              <div id="thumbnailRow" class="thumb-row" aria-label="Product photo thumbnails">${thumbnails}</div>
+              <p class="small text-muted mt-2 mb-0">Click any thumbnail to change the main photo.</p>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="detail-panel">
+              ${badge}
+              <div class="eyebrow">${VelloraUI.escapeHtml(product.categoryName)}</div>
+              <h1 class="detail-title">${VelloraUI.escapeHtml(product.name)}</h1>
+              <div class="detail-rating">
+                <span class="rating">★ ${VelloraUI.escapeHtml(product.rating)}</span>
+                <span>${Number(product.reviews)} customer reviews</span>
+                <span>·</span><span>Product code ${VelloraUI.escapeHtml(product.id)}</span>
+              </div>
+              <div class="detail-price"><span class="price">${VelloraUI.money(product.price)}</span>${oldPrice}</div>
+              <p class="detail-description">${VelloraUI.escapeHtml(product.description)}</p>
+
+              <h3 class="h5 mb-3">Specifications &amp; details</h3>
+              <div class="spec-table-wrap">
+                <table class="spec-table">
+                  <tbody>${specRows}</tbody>
+                </table>
+              </div>
+
+              <div class="detail-buy-row">
+                <div class="qty-control" aria-label="Quantity selector">
+                  <button id="qtyMinus" type="button" aria-label="Decrease quantity">−</button>
+                  <input id="qtyInput" type="number" min="1" max="99" value="1" aria-label="Quantity">
+                  <button id="qtyPlus" type="button" aria-label="Increase quantity">+</button>
+                </div>
+                <button class="btn btn-gold btn-lg" type="button"
+                        data-add-to-cart="${VelloraUI.escapeHtml(product.id)}"
+                        data-qty-source="qtyInput">Add to Cart</button>
+              </div>
+
+              <!-- Order Now section: main.js adds the chosen quantity and opens checkout. -->
+              <div class="order-now-box">
+                <span class="eyebrow text-gold">Fast, simple ordering</span>
+                <h3>Order Now</h3>
+                <p>No account needed. Add this piece to your cart and continue straight to the order form.</p>
+                <ul class="order-now-list">
+                  <li>Cash on delivery and mobile payment options</li>
+                  <li>Free delivery on orders over ৳5,000</li>
+                  <li>Gift-ready Vellora packaging included</li>
+                </ul>
+                <div class="order-preview">
+                  <span>Your selection: <strong id="orderQtyPreview">1</strong> item(s)</span>
+                  <strong id="orderTotalPreview">${VelloraUI.money(product.price)}</strong>
+                </div>
+                <button id="orderNowBtn" class="btn btn-gold w-100" type="button"
+                        data-add-to-cart="${VelloraUI.escapeHtml(product.id)}"
+                        data-qty-source="qtyInput"
+                        data-go-checkout="true">Order Now</button>
+              </div>
+
+              <div class="accordion delivery-accordion" id="deliveryAccordion">
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="deliveryHeading">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#deliveryCollapse" aria-expanded="false" aria-controls="deliveryCollapse">
+                      Delivery &amp; returns
+                    </button>
+                  </h2>
+                  <div id="deliveryCollapse" class="accordion-collapse collapse" aria-labelledby="deliveryHeading" data-bs-parent="#deliveryAccordion">
+                    <div class="accordion-body small text-muted">
+                      Standard delivery is ৳120, or free on orders over ৳5,000. This static demo does not process real payments or shipments. Contact details are only used inside the checkout page.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      // Gallery: update the main image and the active thumbnail.
+      const mainImage = document.getElementById("mainProductImage");
+      const counter = document.getElementById("galleryCounter");
+      const thumbRow = document.getElementById("thumbnailRow");
+      let photoIndex = 0;
+
+      function showPhoto(index) {
+        photoIndex = (index + images.length) % images.length;
+        mainImage.src = images[photoIndex];
+        mainImage.alt = product.name + " photo " + (photoIndex + 1);
+        counter.textContent = "Photo " + (photoIndex + 1) + " / " + images.length;
+        thumbRow.querySelectorAll(".thumb-btn").forEach(function (button, buttonIndex) {
+          button.classList.toggle("active", buttonIndex === photoIndex);
+        });
+      }
+
+      thumbRow.addEventListener("click", function (event) {
+        if (!event.target || typeof event.target.closest !== "function") return;
+        const button = event.target.closest("[data-photo-index]");
+        if (button) showPhoto(parseInt(button.getAttribute("data-photo-index"), 10));
+      });
+      document.getElementById("prevPhoto").addEventListener("click", function () { showPhoto(photoIndex - 1); });
+      document.getElementById("nextPhoto").addEventListener("click", function () { showPhoto(photoIndex + 1); });
+
+      // Quantity selector and live order preview.
+      const qtyInput = document.getElementById("qtyInput");
+      const qtyPreview = document.getElementById("orderQtyPreview");
+      const totalPreview = document.getElementById("orderTotalPreview");
+
+      function updateOrderPreview() {
+        const qty = parseInt(qtyInput.value, 10) || 1;
+        qtyPreview.textContent = qty;
+        totalPreview.textContent = VelloraUI.money(product.price * qty);
+      }
+
+      function setQty(value) {
+        const qty = Math.max(1, Math.min(99, parseInt(value, 10) || 1));
+        qtyInput.value = qty;
+        updateOrderPreview();
+      }
+
+      document.getElementById("qtyMinus").addEventListener("click", function () { setQty(parseInt(qtyInput.value, 10) - 1); });
+      document.getElementById("qtyPlus").addEventListener("click", function () { setQty(parseInt(qtyInput.value, 10) + 1); });
+      qtyInput.addEventListener("change", function () { setQty(qtyInput.value); });
+      updateOrderPreview();
+
+      // Related products from the same category, with featured fallbacks.
+      let related = VelloraUI.products().filter(function (item) {
+        return item.category === product.category && item.id !== product.id;
+      }).slice(0, 4);
+      if (related.length < 4) {
+        const extras = VelloraUI.products().filter(function (item) {
+          return item.id !== product.id && related.indexOf(item) === -1 && item.featured;
+        }).slice(0, 4 - related.length);
+        related = related.concat(extras);
+      }
+      VelloraUI.renderProductGrid(document.getElementById("relatedGrid"), related);
+    });
+  </script>
+</body>
+</html>

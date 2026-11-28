@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="All Vellora premium products with category filters and search.">
+  <title>All Products | Vellora</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+
+  <style>
+    /* Page-only layout details. Shared cards are styled in css/style.css. */
+    .catalog-toolbar .form-control, .catalog-toolbar .form-select { min-height: 47px; }
+    .catalog-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  </style>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <noscript>
+    <div class="alert alert-dark m-0 rounded-0 text-center">Please enable JavaScript to filter and search Vellora products.</div>
+  </noscript>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+            <li class="breadcrumb-item"><a href="categories.html">Categories</a></li>
+            <li class="breadcrumb-item active" aria-current="page">All Products</li>
+          </ol>
+        </nav>
+        <span class="eyebrow text-gold">The full catalogue</span>
+        <h1>All premium products</h1>
+        <p>Search by name, category or material; filter by price; then sort to compare. Every card opens one dynamic product detail page.</p>
+        <div class="banner-meta">
+          <span><span id="catalogCount">135</span> products</span><span>5 photos each</span><span>Local cart</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-5">
+      <div class="container">
+        <div class="filter-panel catalog-toolbar mb-4">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label class="filter-label" for="productSearch">Search products</label>
+              <input id="productSearch" class="form-control" type="search" placeholder="Name, material, colour...">
+            </div>
+            <div class="col-md-3">
+              <label class="filter-label" for="categoryFilter">Category</label>
+              <select id="categoryFilter" class="form-select"></select>
+            </div>
+            <div class="col-md-3">
+              <label class="filter-label" for="priceFilter">Price</label>
+              <select id="priceFilter" class="form-select">
+                <option value="all">All prices</option>
+                <option value="under3000">Under ৳3,000</option>
+                <option value="3000to6000">৳3,000 – ৳6,000</option>
+                <option value="over6000">Above ৳6,000</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="filter-label" for="sortBy">Sort</label>
+              <select id="sortBy" class="form-select">
+                <option value="featured">Featured</option>
+                <option value="newest">Newest</option>
+                <option value="price-asc">Price low</option>
+                <option value="price-desc">Price high</option>
+                <option value="name-asc">Name A–Z</option>
+                <option value="rating-desc">Top rated</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-top">
+            <span class="filter-label d-block mb-2">Quick category jump</span>
+            <div id="categoryChips" class="catalog-chips"></div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span id="productResultText" class="result-line">Loading products...</span>
+          <button id="resetFilters" class="reset-link" type="button">Reset all filters</button>
+        </div>
+
+        <div id="productGrid" class="row g-4"></div>
+
+        <div id="loadMoreWrap" class="load-more-wrap text-center mt-4">
+          <button id="loadMoreBtn" class="btn btn-ink d-none" type="button">Load more products</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-5 bg-soft">
+      <div class="container">
+        <div class="row g-4 align-items-center">
+          <div class="col-md-7">
+            <span class="eyebrow">Shopping note</span>
+            <h2 class="section-title">Details matter</h2>
+            <p class="section-subtitle text-start">Open any product to see five photos, a specification table, quantity controls, Add to Cart and an Order Now section. The cart stays saved in localStorage.</p>
+          </div>
+          <div class="col-md-5 text-md-end">
+            <a class="btn btn-gold" href="categories.html">Back to category cards</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // products.html: all filtering, searching, sorting and pagination is vanilla JS.
+    document.addEventListener("DOMContentLoaded", function () {
+      VelloraUI.mountLayout();
+
+      const PAGE_SIZE = 12;
+      const search = document.getElementById("productSearch");
+      const categoryFilter = document.getElementById("categoryFilter");
+      const priceFilter = document.getElementById("priceFilter");
+      const sortBy = document.getElementById("sortBy");
+      const chips = document.getElementById("categoryChips");
+      const grid = document.getElementById("productGrid");
+      const result = document.getElementById("productResultText");
+      const loadMore = document.getElementById("loadMoreBtn");
+      const reset = document.getElementById("resetFilters");
+
+      // Build the category select and quick-jump pills from products.js data.
+      VelloraUI.categoryOptions(categoryFilter, "All categories");
+      const categories = VelloraUI.decorateCategories();
+      chips.innerHTML = '<button type="button" class="filter-pill active" data-category="all">All</button>' +
+        categories.map(function (category) {
+          return '<button type="button" class="filter-pill" data-category="' +
+            VelloraUI.escapeHtml(category.slug) + '">' + VelloraUI.escapeHtml(category.name) + "</button>";
+        }).join("");
+
+      // Read URL parameters, e.g. products.html?category=wallets or products.html?q=oud.
+      const startCategory = VelloraUI.getParam("category");
+      if (startCategory && VelloraUI.getCategoryBySlug(startCategory)) {
+        categoryFilter.value = startCategory;
+      }
+      const startQuery = VelloraUI.getParam("q");
+      if (startQuery) search.value = startQuery;
+      const startSort = VelloraUI.getParam("sort");
+      if (["featured", "newest", "price-asc", "price-desc", "name-asc", "rating-desc"].indexOf(startSort) !== -1) {
+        sortBy.value = startSort;
+      }
+
+      document.getElementById("catalogCount").textContent = VelloraUI.products().length;
+
+      let visible = PAGE_SIZE;
+      let currentList = [];
+
+      function updateChips() {
+        chips.querySelectorAll("[data-category]").forEach(function (pill) {
+          pill.classList.toggle("active", pill.getAttribute("data-category") === categoryFilter.value);
+        });
+      }
+
+      function render() {
+        currentList = VelloraUI.filterProducts({
+          query: search.value,
+          category: categoryFilter.value,
+          priceRange: priceFilter.value,
+          sort: sortBy.value
+        });
+
+        VelloraUI.renderProductGrid(grid, currentList.slice(0, visible), "No products match those filters. Try another word or reset the filters.");
+        const shown = Math.min(visible, currentList.length);
+        result.textContent = "Showing " + shown + " of " + currentList.length + " products";
+        loadMore.classList.toggle("d-none", visible >= currentList.length);
+        updateChips();
+      }
+
+      function applyFilters() {
+        visible = PAGE_SIZE; // Go back to the first page whenever a filter changes.
+        render();
+      }
+
+      search.addEventListener("input", applyFilters);
+      categoryFilter.addEventListener("change", applyFilters);
+      priceFilter.addEventListener("change", applyFilters);
+      sortBy.addEventListener("change", applyFilters);
+
+      chips.addEventListener("click", function (event) {
+        if (!event.target || typeof event.target.closest !== "function") return;
+        const pill = event.target.closest("[data-category]");
+        if (!pill) return;
+        categoryFilter.value = pill.getAttribute("data-category");
+        applyFilters();
+      });
+
+      loadMore.addEventListener("click", function () {
+        visible += PAGE_SIZE;
+        render();
+      });
+
+      reset.addEventListener("click", function () {
+        search.value = "";
+        categoryFilter.value = "all";
+        priceFilter.value = "all";
+        sortBy.value = "featured";
+        applyFilters();
+      });
+
+      applyFilters();
+    });
+  </script>
+</body>
+</html>
