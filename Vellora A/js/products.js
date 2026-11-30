@@ -310,15 +310,22 @@
         " Finished with " + finishes[(categoryIndex + index) % finishes.length] +
         " and presented in Vellora signature packaging.";
 
+      const stockSeed = (index * 7 + categoryIndex * 5) % 45;
+      const stock = stockSeed === 0 ? 0 : (stockSeed < 6 ? stockSeed + 2 : stockSeed + 8);
+      const specs = makeSpecs(category, name, index, categoryIndex);
+
       products.push({
         id: id,
+        sku: specs["Product code"],
         name: name,
         category: category.slug,
         categoryName: category.name,
         price: price,
         oldPrice: oldPrice,
+        stock: stock,
+        status: stock === 0 ? "out-of-stock" : "active",
         description: description,
-        specs: makeSpecs(category, name, index, categoryIndex),
+        specs: specs,
         images: images,
         rating: (4.2 + ((index * 3 + categoryIndex * 2) % 8) / 10).toFixed(1),
         reviews: 24 + ((index * 17 + categoryIndex * 11) % 220),
@@ -329,8 +336,27 @@
     });
   });
 
+  // Preserve pristine defaults so the Admin Panel can reset anytime.
+  window.VELLORA_DEFAULT_CATEGORIES = JSON.parse(JSON.stringify(categories));
+  window.VELLORA_DEFAULT_PRODUCTS = JSON.parse(JSON.stringify(products));
+
+  // Sync with Admin Panel overrides saved in localStorage (if any).
+  function readSavedArray(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : fallback;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  const activeCategories = readSavedArray("vellora_admin_categories_v1", categories);
+  const activeProducts = readSavedArray("vellora_admin_products_v1", products);
+
   // Expose the data to every page. No fetch(), server or module is needed.
-  window.VELLORA_CATEGORIES = categories;
-  window.VELLORA_PRODUCTS = products;
-  window.products = products; // beginner-friendly alias to the same array
+  window.VELLORA_CATEGORIES = activeCategories;
+  window.VELLORA_PRODUCTS = activeProducts;
+  window.products = activeProducts; // beginner-friendly alias to the same array
 })();

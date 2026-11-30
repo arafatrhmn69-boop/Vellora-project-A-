@@ -95,12 +95,44 @@ button, .btn { cursor: pointer; }
 .form-label, .filter-label { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 
 /* ---------- Shared navbar ---------- */
+.vellora-announcement {
+  background: linear-gradient(90deg, #1b1710, #2c2313, #1b1710);
+  color: var(--gold-light);
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-align: center;
+  padding: .48rem 0;
+  border-bottom: 1px solid rgba(201, 162, 75, .28);
+}
+
 .vellora-nav {
   background: rgba(13, 13, 14, .96);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(201, 162, 75, .22);
   padding: .65rem 0;
   z-index: 1030;
+}
+
+.nav-admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .38rem .78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 75, .42);
+  color: var(--gold-light);
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.nav-admin-link:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
 }
 
 .navbar-brand {

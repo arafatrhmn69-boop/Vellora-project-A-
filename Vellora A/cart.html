@@ -100,10 +100,21 @@
             </div>`;
         }).join("");
 
-        const percent = Math.min(100, Math.round((totals.subtotal / totals.freeShippingFrom) * 100));
+        const percent = totals.freeShippingFrom > 0
+          ? Math.min(100, Math.round((totals.subtotal / totals.freeShippingFrom) * 100))
+          : 100;
         const shippingNote = totals.shipping === 0
           ? "You have unlocked free delivery."
           : "Add " + VelloraUI.money(totals.freeShippingRemaining) + " more for free delivery.";
+        const discountRow = totals.discount > 0
+          ? '<div class="summary-row text-success"><span>Promo (' + VelloraUI.escapeHtml(totals.coupon.code) + ')</span><strong>−' + VelloraUI.money(totals.discount) + '</strong></div>'
+          : (totals.coupon && totals.coupon.type === "shipping"
+            ? '<div class="summary-row text-success"><span>Promo (' + VelloraUI.escapeHtml(totals.coupon.code) + ')</span><strong>Free shipping</strong></div>'
+            : "");
+        const couponBox = totals.coupon
+          ? '<div class="d-flex justify-content-between align-items-center bg-soft rounded-3 px-3 py-2 my-2 small"><span>Applied: <strong>' +
+            VelloraUI.escapeHtml(totals.coupon.code) + '</strong></span><button type="button" class="reset-link" data-cart-action="remove-coupon">Remove</button></div>'
+          : '<form id="couponForm" class="d-flex gap-2 my-3"><input id="couponInput" class="form-control form-control-sm" type="text" placeholder="Promo code (e.g. VELLORA10)" aria-label="Promo code"><button class="btn btn-ink btn-sm px-3" type="submit">Apply</button></form>';
 
         content.innerHTML = `
           <div class="col-lg-8">
@@ -121,7 +132,9 @@
             <div class="cart-summary sticky-summary">
               <h3 class="h4 mb-3">Order summary</h3>
               <div class="summary-row"><span>Subtotal</span><strong>${VelloraUI.money(totals.subtotal)}</strong></div>
+              ${discountRow}
               <div class="summary-row"><span>Delivery</span><strong>${totals.shipping === 0 ? "Free" : VelloraUI.money(totals.shipping)}</strong></div>
+              ${couponBox}
               <div class="free-shipping">
                 ${VelloraUI.escapeHtml(shippingNote)}
                 <div class="progress" role="progressbar" aria-label="Free delivery progress" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
@@ -151,12 +164,25 @@
           VelloraCart.removeItem(id);
           VelloraUI.toast("Item removed from your cart.", "Cart updated");
         }
+        if (action === "remove-coupon") {
+          VelloraCart.removeCoupon();
+          VelloraUI.toast("Promo code removed.", "Promo updated");
+        }
         if (action === "clear") {
           if (window.confirm("Remove every item from your Vellora cart?")) {
             VelloraCart.clearCart();
             VelloraUI.toast("Your cart is now empty.", "Cart cleared");
           }
         }
+        renderCart();
+      });
+
+      content.addEventListener("submit", function (event) {
+        if (!event.target || event.target.id !== "couponForm") return;
+        event.preventDefault();
+        const input = document.getElementById("couponInput");
+        const result = VelloraCart.applyCoupon(input ? input.value : "");
+        VelloraUI.toast(result.message, result.valid ? "Promo applied" : "Invalid promo");
         renderCart();
       });
 

@@ -17,10 +17,14 @@ vellora/
   product.html
   cart.html
   checkout.html
+  admin.html
   css/style.css
+  css/admin.css
   js/products.js
   js/main.js
   js/cart.js
+  js/admin-data.js
+  js/admin.js
   images/logo-mark.svg
   images/README.txt
   README.md
@@ -28,9 +32,11 @@ vellora/
 
 ## What each JavaScript file does
 
-- `js/products.js` — the only product data file. It builds one array with 11 categories, 12 products in each category (15 in Gym Accessories), and 5 image links per product.
-- `js/cart.js` — saves cart lines in `localStorage`, changes quantities, removes items, and calculates totals.
-- `js/main.js` — shared navbar/footer, cart badges, cards, search/filter/sort helpers, and Add to Cart clicks.
+- `js/products.js` — builds the 11 categories and 135 products (5 photos each) and automatically applies live Admin Studio overrides from `localStorage`.
+- `js/cart.js` — saves cart lines in `localStorage`, changes quantities, removes items, applies promo codes, and calculates live totals & delivery rules.
+- `js/main.js` — shared navbar/footer, optional announcement bar, cart badges, cards, search/filter/sort helpers, newsletter sync, and Add to Cart clicks.
+- `js/admin-data.js` — Admin Studio data, analytics, seeding, CSV/JSON export & import, and live `localStorage` bridge.
+- `js/admin.js` — interactive UI controller for all 11 Admin Studio modules, SVG charts, drawers, modals, printable invoices, and dark/light theme.
 
 ## Pages
 
@@ -39,8 +45,9 @@ vellora/
 - `products.html` — all products with category, price, search, sort, and Load More.
 - `gym.html` — dedicated Gym Accessories page with gym-specific filters.
 - `product.html?id=wallets-01` — one dynamic detail page; change the `id` in the URL.
-- `cart.html` — quantity changes, remove, totals.
-- `checkout.html` — order form with front-end validation and a demo success message.
+- `cart.html` — quantity changes, remove, promo codes, totals.
+- `checkout.html` — order form with front-end validation; saves placed orders directly into Admin Studio.
+- `admin.html` — **Vellora Admin Studio**: Dashboard, Analytics, Orders (with printable invoices & manual order creation), Products CRUD + bulk actions, Inventory control, Categories CRUD, Customers VIP CRM, Coupons & Promos, Subscribers, Activity Log, and Settings & JSON/CSV Backups.
 
 ## Good first edits for a beginner
 

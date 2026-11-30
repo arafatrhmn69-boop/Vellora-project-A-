@@ -44,14 +44,29 @@
       ' href="' + file + '">' + label + "</a></li>";
   }
 
+  function getStoreSettings() {
+    try {
+      const raw = localStorage.getItem("vellora_settings_v1");
+      return raw ? JSON.parse(raw) : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
   function headerHTML() {
     const page = currentPage();
+    const settings = getStoreSettings();
+    const announcement = settings.announcementEnabled && settings.announcementText
+      ? '<div class="vellora-announcement"><div class="container d-flex justify-content-center align-items-center gap-2"><span>' +
+        escapeHtml(settings.announcementText) + '</span></div></div>'
+      : "";
     return `
+      ${announcement}
       <nav class="navbar navbar-expand-lg navbar-dark vellora-nav sticky-top">
         <div class="container">
           <a class="navbar-brand" href="index.html">
             <img class="brand-mark" src="images/logo-mark.svg" alt="Vellora logo">
-            <span class="brand-word">VELLORA</span>
+            <span class="brand-word">${escapeHtml(settings.storeName || "VELLORA")}</span>
           </a>
 
           <a class="mobile-cart-link d-lg-none ms-auto me-3" href="cart.html" aria-label="Cart">
@@ -80,6 +95,14 @@
                 </svg>
               </button>
             </form>
+
+            <a class="nav-admin-link ms-lg-3 mt-2 mt-lg-0" href="admin.html" title="Open Vellora Admin Panel">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              </svg>
+              <span>Admin</span>
+            </a>
 
             <a class="nav-cart d-none d-lg-flex ms-3" href="cart.html" aria-label="Cart">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -115,17 +138,17 @@
               </ul>
             </div>
             <div class="col-6 col-md-3 col-lg-2">
-              <h5>Help</h5>
+              <h5>Help &amp; Admin</h5>
               <ul class="footer-links">
                 <li><a href="checkout.html">Checkout</a></li>
                 <li><a href="product.html?id=wallets-01">Sample Product</a></li>
-                <li><a href="categories.html">Delivery Info</a></li>
                 <li><a href="index.html#values">Our Promise</a></li>
+                <li><a href="admin.html" class="text-gold">Admin Studio →</a></li>
               </ul>
             </div>
             <div class="col-md-12 col-lg-4">
               <h5>Vellora Notes</h5>
-              <p>Get styling notes and new-arrival updates. This is a front-end demo, so the form only shows a confirmation.</p>
+              <p>Get styling notes and new-arrival updates. Subscriptions sync directly with the Vellora Admin Studio.</p>
               <form id="newsletterForm" class="newsletter-form">
                 <input class="form-control form-control-sm" type="email" placeholder="Your email" aria-label="Your email" required>
                 <button class="btn btn-gold btn-sm" type="submit">Join</button>
@@ -133,7 +156,7 @@
             </div>
           </div>
           <div class="footer-bottom d-flex flex-wrap justify-content-between gap-2">
-            <span>&copy; ${year} Vellora. Crafted for learning.</span>
+            <span>&copy; ${year} Vellora. Crafted for luxury commerce.</span>
             <span>HTML · CSS · Bootstrap 5 · Vanilla JavaScript</span>
           </div>
         </div>
@@ -153,14 +176,39 @@
     }, 2700);
   }
 
+  function saveSubscriber(email) {
+    const clean = String(email || "").trim().toLowerCase();
+    if (!clean) return;
+    try {
+      const key = "vellora_subscribers_v1";
+      const raw = localStorage.getItem(key);
+      const list = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(list) && !list.some(function (s) { return s.email === clean; })) {
+        list.unshift({
+          id: "sub-" + Date.now(),
+          email: clean,
+          source: "Storefront Footer",
+          date: new Date().toISOString().slice(0, 10),
+          status: "Subscribed"
+        });
+        localStorage.setItem(key, JSON.stringify(list));
+      }
+    } catch (error) {
+      // ignore storage errors
+    }
+  }
+
   function bindNewsletter() {
     if (state.newsletterBound) return;
     document.addEventListener("submit", function (event) {
       if (!event.target || event.target.id !== "newsletterForm") return;
       event.preventDefault();
       const input = event.target.querySelector("input");
-      if (input) input.value = "";
-      toast("Thanks for joining. No email was sent because this is a static demo.", "Vellora Notes");
+      if (input && input.value) {
+        saveSubscriber(input.value);
+        input.value = "";
+      }
+      toast("Thanks for joining Vellora Notes. Your subscription is now visible in Admin Studio.", "Vellora Notes");
     });
     state.newsletterBound = true;
   }

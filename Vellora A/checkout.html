@@ -174,11 +174,16 @@
             </div>`;
         }).join("");
 
+        const discountRow = totals.discount > 0
+          ? '<div class="summary-row text-success"><span>Promo (' + VelloraUI.escapeHtml(totals.coupon.code) + ')</span><strong>−' + VelloraUI.money(totals.discount) + '</strong></div>'
+          : "";
+
         summary.innerHTML = `
           <div class="cart-summary">
             <h3 class="h4 mb-3">Your order</h3>
             ${itemsHTML}
             <div class="summary-row mt-3"><span>Subtotal</span><strong>${VelloraUI.money(totals.subtotal)}</strong></div>
+            ${discountRow}
             <div class="summary-row"><span>Delivery</span><strong>${totals.shipping === 0 ? "Free" : VelloraUI.money(totals.shipping)}</strong></div>
             <div class="summary-total"><span>Total</span><span>${VelloraUI.money(totals.total)}</span></div>
             <a class="btn btn-soft w-100 mt-3" href="cart.html">Edit cart</a>
@@ -226,13 +231,105 @@
 
         // Capture values before clearing the cart.
         const data = new FormData(form);
-        const name = data.get("fullName");
-        const payment = data.get("payment");
+        const name = String(data.get("fullName") || "").trim();
+        const phone = String(data.get("phone") || "").trim();
+        const address = String(data.get("address") || "").trim();
+        const city = String(data.get("city") || "").trim();
+        const postal = String(data.get("postal") || "").trim();
+        const notes = String(data.get("notes") || "").trim();
+        const payment = String(data.get("payment") || "Cash on Delivery");
+        const transactionNote = String(data.get("transactionNote") || "").trim();
         const itemCount = totals.count;
         const total = totals.total;
         const orderId = "VL-" + Date.now().toString().slice(-6);
 
-        // No backend: clear the demo cart and show a success panel.
+        // Persist order to localStorage so it appears immediately in Vellora Admin Studio.
+        try {
+          const newOrder = {
+            id: orderId,
+            date: new Date().toISOString(),
+            customerName: name,
+            phone: phone,
+            email: "",
+            address: address,
+            city: city || "Dhaka",
+            postal: postal,
+            notes: notes,
+            payment: payment,
+            paymentStatus: (payment === "bKash" || payment === "Nagad") && transactionNote ? "Paid" : "Unpaid",
+            transactionNote: transactionNote,
+            status: "Pending",
+            couponCode: totals.coupon ? totals.coupon.code : "",
+            subtotal: totals.subtotal,
+            discount: totals.discount || 0,
+            shipping: totals.shipping,
+            total: totals.total,
+            items: totals.lines.map(function (line) {
+              return {
+                id: line.product.id,
+                name: line.product.name,
+                category: line.product.category,
+                categoryName: line.product.categoryName,
+                price: line.product.price,
+                qty: line.qty,
+                image: line.product.images && line.product.images[0] ? line.product.images[0] : fallback
+              };
+            }),
+            adminNote: "Placed via Vellora Storefront Checkout"
+          };
+
+          const existingOrders = JSON.parse(localStorage.getItem("vellora_orders_v1") || "[]");
+          if (Array.isArray(existingOrders)) {
+            existingOrders.unshift(newOrder);
+            localStorage.setItem("vellora_orders_v1", JSON.stringify(existingOrders));
+          }
+
+          // Decrement product stock if custom catalog is active or initialize it
+          const currentProducts = (window.VELLORA_PRODUCTS || []).slice();
+          let stockChanged = false;
+          totals.lines.forEach(function (line) {
+            const p = currentProducts.find(function (item) { return item.id === line.product.id; });
+            if (p && typeof p.stock === "number") {
+              p.stock = Math.max(0, p.stock - line.qty);
+              if (p.stock === 0) p.status = "out-of-stock";
+              stockChanged = true;
+            }
+          });
+          if (stockChanged) {
+            localStorage.setItem("vellora_admin_products_v1", JSON.stringify(currentProducts));
+          }
+
+          // Increment coupon usage count if applied
+          if (totals.coupon) {
+            const savedCoupons = JSON.parse(localStorage.getItem("vellora_coupons_v1") || "[]");
+            if (Array.isArray(savedCoupons)) {
+              savedCoupons.forEach(function (c) {
+                if (String(c.code || "").toUpperCase() === String(totals.coupon.code || "").toUpperCase()) {
+                  c.used = Number(c.used || 0) + 1;
+                }
+              });
+              localStorage.setItem("vellora_coupons_v1", JSON.stringify(savedCoupons));
+            }
+          }
+
+          // Record storefront order in activity log
+          const logs = JSON.parse(localStorage.getItem("vellora_activity_v1") || "[]");
+          if (Array.isArray(logs)) {
+            logs.unshift({
+              id: "act-" + Date.now(),
+              type: "order",
+              title: "New storefront order " + orderId,
+              detail: name + " placed an order for " + VelloraUI.money(total) + " (" + payment + ")",
+              actor: "Storefront",
+              time: new Date().toISOString()
+            });
+            localStorage.setItem("vellora_activity_v1", JSON.stringify(logs.slice(0, 120)));
+          }
+        } catch (error) {
+          // Safe fallback in private browsing
+        }
+
+        // Clear the cart and show the confirmation panel.
         VelloraCart.clearCart();
         layout.classList.add("d-none");
         empty.classList.add("d-none");
@@ -241,7 +338,7 @@
           <div class="success-icon">✓</div>
           <span class="eyebrow">Order confirmed</span>
           <h2>Thank you, ${VelloraUI.escapeHtml(name)}!</h2>
-          <p>Your demo order has been placed. No payment was processed and no data left this browser.</p>
+          <p>Your order has been recorded locally and is now live inside the Vellora Admin Studio.</p>
           <div class="success-details">
             <div class="summary-row"><span>Order number</span><strong>${VelloraUI.escapeHtml(orderId)}</strong></div>
             <div class="summary-row"><span>Payment method</span><strong>${VelloraUI.escapeHtml(payment)}</strong></div>
@@ -249,7 +346,7 @@
             <div class="summary-row"><span>Order total</span><strong>${VelloraUI.money(total)}</strong></div>
           </div>
           <a class="btn btn-gold" href="index.html">Continue shopping</a>
-          <a class="btn btn-soft ms-2" href="products.html">View products</a>`;
+          <a class="btn btn-ink ms-2" href="admin.html#orders">View in Admin Studio</a>`;
 
         VelloraUI.toast("Your demo order was placed successfully.", "Order confirmed");
         window.scrollTo({ top: 0, behavior: "smooth" });
