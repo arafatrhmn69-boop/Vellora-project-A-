@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vellora Admin Studio — Luxury Ecommerce Operations Dashboard">
+  <title>Admin Studio | Vellora</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/admin.css" rel="stylesheet">
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="admin-shell">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin Navigation">
+      <div class="sidebar-brand">
+        <img src="images/logo-mark.svg" alt="Vellora logo">
+        <div class="sidebar-brand-text">
+          <div class="sidebar-brand-name" id="sidebarStoreName">VELLORA</div>
+          <div class="sidebar-brand-sub">Admin Studio</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <div class="sidebar-group-label">Overview</div>
+        <button class="sidebar-link active" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
+          <span class="link-label">Dashboard</span>
+        </button>
+        <button class="sidebar-link" data-view="analytics" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 6-7"></path></svg>
+          <span class="link-label">Analytics</span>
+        </button>
+
+        <div class="sidebar-group-label">Commerce</div>
+        <button class="sidebar-link" data-view="orders" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 2l3 3h6l3-3"></path><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 11h8M8 15h5"></path></svg>
+          <span class="link-label">Orders</span>
+          <span class="sidebar-badge gold" id="badgePendingOrders">0</span>
+        </button>
+        <button class="sidebar-link" data-view="products" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"></path></svg>
+          <span class="link-label">Products</span>
+          <span class="sidebar-badge" id="badgeTotalProducts">0</span>
+        </button>
+        <button class="sidebar-link" data-view="inventory" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16M4 12h16M4 17h10"></path><circle cx="19" cy="17" r="2.5"></circle></svg>
+          <span class="link-label">Inventory</span>
+          <span class="sidebar-badge danger" id="badgeLowStock">0</span>
+        </button>
+        <button class="sidebar-link" data-view="categories" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"></path></svg>
+          <span class="link-label">Categories</span>
+        </button>
+
+        <div class="sidebar-group-label">Growth &amp; CRM</div>
+        <button class="sidebar-link" data-view="customers" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <span class="link-label">Customers</span>
+        </button>
+        <button class="sidebar-link" data-view="coupons" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><circle cx="7" cy="7" r="1.5"></circle></svg>
+          <span class="link-label">Coupons &amp; Promos</span>
+        </button>
+        <button class="sidebar-link" data-view="subscribers" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M22 7l-10 6L2 7"></path></svg>
+          <span class="link-label">Subscribers</span>
+        </button>
+
+        <div class="sidebar-group-label">System</div>
+        <button class="sidebar-link" data-view="activity" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg>
+          <span class="link-label">Activity Log</span>
+        </button>
+        <button class="sidebar-link" data-view="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"></path></svg>
+          <span class="link-label">Settings &amp; Data</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-store-card">
+          <div class="d-flex align-items-center gap-2">
+            <span class="status-dot"></span>
+            <div class="store-card-body">
+              <div class="fw-bold small text-white">Storefront Synced</div>
+              <small>Live localStorage bridge</small>
+            </div>
+          </div>
+          <div class="store-card-body mt-2 pt-2 border-top border-secondary border-opacity-25">
+            <a href="index.html" class="d-flex align-items-center justify-content-between small fw-bold" style="color:var(--a-gold-light);">
+              <span>Open Storefront</span><span>↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <button class="topbar-icon-btn" id="sidebarToggleBtn" type="button" aria-label="Toggle sidebar" title="Toggle sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+        </button>
+
+        <div class="topbar-search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input id="globalSearchInput" class="topbar-search-input" type="search" placeholder="Search products, orders, customers..." autocomplete="off">
+          <span class="topbar-kbd">Ctrl K</span>
+          <div id="globalSearchResults" class="global-search-results d-none"></div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="dropdown">
+            <button class="btn-v-gold dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span>+ Create</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2">
+              <li><button class="dropdown-item rounded-3 py-2" type="button" data-quick-action="new-product">New Product</button></li>
+              <li><button class="dropdown-item rounded-3 py-2" type="button" data-quick-action="new-order">Manual Order</button></li>
+              <li><button class="dropdown-item rounded-3 py-2" type="button" data-quick-action="new-category">New Category</button></li>
+              <li><button class="dropdown-item rounded-3 py-2" type="button" data-quick-action="new-coupon">New Promo Code</button></li>
+            </ul>
+          </div>
+
+          <div class="dropdown">
+            <button class="topbar-icon-btn" id="notifBtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications" title="Alerts">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span class="topbar-dot" id="notifDot"></span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end shadow-lg rounded-4 p-3" style="width: 320px;" id="notifDropdown">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong class="small text-uppercase" style="letter-spacing:.08em;">Store Alerts</strong>
+                <span class="badge rounded-pill text-bg-dark" id="notifCount">0</span>
+              </div>
+              <div id="notifList" class="small"></div>
+            </div>
+          </div>
+
+          <button class="topbar-icon-btn" id="themeToggleBtn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+            <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+            <svg id="themeIconMoon" class="d-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </button>
+
+          <a class="btn-v-soft d-none d-md-inline-flex" href="index.html" target="_blank" rel="noopener">
+            <span>Storefront ↗</span>
+          </a>
+
+          <div class="dropdown">
+            <button class="admin-profile-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="admin-avatar" id="topbarAvatar">AR</span>
+              <span class="d-none d-xl-inline small fw-bold" id="topbarAdminName">Arafat Rahman</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg rounded-4 p-2">
+              <li class="px-3 py-2 border-bottom mb-1">
+                <div class="fw-bold small" id="dropdownAdminName">Arafat Rahman</div>
+                <div class="text-muted" style="font-size:.74rem;" id="dropdownAdminRole">Store Director</div>
+              </li>
+              <li><button class="dropdown-item rounded-3 py-2" type="button" data-nav-jump="settings">Store Settings</button></li>
+              <li><button class="dropdown-item rounded-3 py-2" type="button" data-nav-jump="activity">Audit Log</button></li>
+              <li><hr class="dropdown-divider my-1"></li>
+              <li><button class="dropdown-item rounded-3 py-2 text-danger" type="button" id="lockSessionBtn">Lock Studio</button></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main class="admin-content" id="adminViewRoot">
+        <!-- Rendered dynamically by js/admin.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT ADD/EDIT MODAL ==================== -->
+  <div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <form class="modal-content" id="productForm">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title serif mb-0" id="productModalTitle">Add New Product</h5>
+            <small class="text-muted">Changes sync immediately with the live Vellora storefront.</small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <input type="hidden" id="prodId">
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="form-label" for="prodName">Product Name *</label>
+              <input id="prodName" class="form-control" type="text" required placeholder="e.g. Sovereign Calfskin Wallet">
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="prodCategory">Category *</label>
+              <select id="prodCategory" class="form-select" required></select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="prodPrice">Price (৳) *</label>
+              <input id="prodPrice" class="form-control" type="number" min="0" step="10" required placeholder="2490">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="prodOldPrice">Compare-at (৳)</label>
+              <input id="prodOldPrice" class="form-control" type="number" min="0" step="10" placeholder="2990">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="prodStock">Stock Qty *</label>
+              <input id="prodStock" class="form-control" type="number" min="0" required value="25">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="prodSku">SKU / Code</label>
+              <input id="prodSku" class="form-control" type="text" placeholder="VL-WAL-99">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="prodBadge">Display Badge</label>
+              <select id="prodBadge" class="form-select">
+                <option value="">None</option>
+                <option value="New Arrival">New Arrival</option>
+                <option value="Bestseller">Bestseller</option>
+                <option value="Limited Edition">Limited Edition</option>
+                <option value="Signature">Signature</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="prodRating">Rating (1–5)</label>
+              <input id="prodRating" class="form-control" type="number" min="1" max="5" step="0.1" value="4.8">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="prodFeatured">
+                <label class="form-check-label fw-semibold" for="prodFeatured">Featured on Home</label>
+              </div>
+            </div>
+            <div class="col-md-6 d-none" id="prodGymGroupWrap">
+              <label class="form-label" for="prodGymGroup">Gym Edit Group</label>
+              <input id="prodGymGroup" class="form-control" type="text" placeholder="Gloves, Thermal Inner, Recovery...">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="prodDescription">Description</label>
+              <textarea id="prodDescription" class="form-control" rows="3" placeholder="Craftsmanship, finish, packaging details..."></textarea>
+            </div>
+
+            <!-- 5 Product Photos -->
+            <div class="col-12 mt-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label mb-0">Product Gallery (5 Photos)</label>
+                <button type="button" class="btn btn-sm btn-v-soft py-1 px-2" id="autoFillImagesBtn">Auto-generate sample photos</button>
+              </div>
+              <div class="modal-img-thumbs" id="prodImagePreviews"></div>
+              <div class="row g-2" id="prodImageInputs"></div>
+            </div>
+
+            <!-- Dynamic Specs -->
+            <div class="col-12 mt-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label mb-0">Specifications Table</label>
+                <button type="button" class="btn btn-sm btn-v-soft py-1 px-2" id="addSpecRowBtn">+ Add spec row</button>
+              </div>
+              <div id="prodSpecsRows" class="d-grid gap-2"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-v-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-v-gold">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CATEGORY MODAL ==================== -->
+  <div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="categoryForm">
+        <div class="modal-header">
+          <h5 class="modal-title serif mb-0" id="categoryModalTitle">Add Category</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <input type="hidden" id="catOriginalSlug">
+          <div class="mb-3">
+            <label class="form-label" for="catName">Category Name *</label>
+            <input id="catName" class="form-control" type="text" required placeholder="e.g. Travel Bags">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="catSlug">URL Slug</label>
+            <input id="catSlug" class="form-control" type="text" placeholder="travel-bags (auto-generated)">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="catBlurb">Short Description</label>
+            <textarea id="catBlurb" class="form-control" rows="2" placeholder="Full-grain leather weekender duffels and structured carry-ons."></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="catImage">Cover Image URL</label>
+            <input id="catImage" class="form-control" type="url" placeholder="https://picsum.photos/seed/vellora-bags/900/700">
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label" for="catMaterial">Default Material</label>
+              <input id="catMaterial" class="form-control" type="text" placeholder="Full-grain leather">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="catAudience">Audience</label>
+              <input id="catAudience" class="form-control" type="text" placeholder="Men & Women">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-v-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-v-gold">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CREATE MANUAL ORDER MODAL ==================== -->
+  <div class="modal fade" id="createOrderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <form class="modal-content" id="createOrderForm">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title serif mb-0">Create Manual Order</h5>
+            <small class="text-muted">Record phone, WhatsApp, Instagram or showroom orders directly.</small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="moName">Customer Name *</label>
+              <input id="moName" class="form-control" type="text" required placeholder="Full name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="moPhone">Phone Number *</label>
+              <input id="moPhone" class="form-control" type="tel" required placeholder="017XXXXXXXX">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="moCity">City *</label>
+              <input id="moCity" class="form-control" type="text" required value="Dhaka">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="moPayment">Payment Method</label>
+              <select id="moPayment" class="form-select">
+                <option value="Cash on Delivery">Cash on Delivery</option>
+                <option value="bKash">bKash</option>
+                <option value="Nagad">Nagad</option>
+                <option value="Card on Delivery">Card on Delivery</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="moAddress">Delivery Address *</label>
+              <input id="moAddress" class="form-control" type="text" required placeholder="House, road, area">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="moStatus">Initial Status</label>
+              <select id="moStatus" class="form-select">
+                <option value="Pending">Pending</option>
+                <option value="Confirmed" selected>Confirmed</option>
+                <option value="Processing">Processing</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="moDiscount">Manual Discount (৳)</label>
+              <input id="moDiscount" class="form-control" type="number" min="0" value="0">
+            </div>
+          </div>
+
+          <hr class="my-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="form-label mb-0">Order Items</label>
+            <div class="d-flex gap-2">
+              <select id="moProductPicker" class="form-select form-select-sm" style="max-width: 280px;"></select>
+              <button type="button" class="btn-v-ink btn-sm py-1 px-3" id="moAddItemBtn">+ Add</button>
+            </div>
+          </div>
+          <div id="moItemsList" class="mt-2"></div>
+          <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+            <span class="text-muted small">Delivery fee calculated automatically from store settings</span>
+            <strong class="serif fs-5" id="moGrandTotal">৳0</strong>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-v-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-v-gold">Create Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== COUPON MODAL ==================== -->
+  <div class="modal fade" id="couponModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="couponForm">
+        <div class="modal-header">
+          <h5 class="modal-title serif mb-0" id="couponModalTitle">New Promo Code</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <input type="hidden" id="cpnId">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="cpnCode">Code *</label>
+              <input id="cpnCode" class="form-control text-uppercase" type="text" required placeholder="EID20">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="cpnType">Discount Type</label>
+              <select id="cpnType" class="form-select">
+                <option value="percent">Percentage (%)</option>
+                <option value="fixed">Fixed Amount (৳)</option>
+                <option value="shipping">Free Delivery</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="cpnValue">Discount Value</label>
+              <input id="cpnValue" class="form-control" type="number" min="0" value="10">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="cpnMinOrder">Min Order (৳)</label>
+              <input id="cpnMinOrder" class="form-control" type="number" min="0" value="2000">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="cpnMaxUses">Max Redemptions</label>
+              <input id="cpnMaxUses" class="form-control" type="number" min="1" value="100">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="cpnExpires">Expiry Date</label>
+              <input id="cpnExpires" class="form-control" type="date" value="2026-12-31">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="cpnDesc">Internal Note / Offer Summary</label>
+              <input id="cpnDesc" class="form-control" type="text" placeholder="e.g. Festive campaign offer">
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="cpnActive" checked>
+                <label class="form-check-label fw-semibold" for="cpnActive">Active on storefront cart</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-v-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-v-gold">Save Coupon</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOMER MODAL ==================== -->
+  <div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="customerForm">
+        <div class="modal-header">
+          <h5 class="modal-title serif mb-0">Add VIP Customer</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="custName">Full Name *</label>
+              <input id="custName" class="form-control" type="text" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="custPhone">Phone *</label>
+              <input id="custPhone" class="form-control" type="tel" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="custCity">City</label>
+              <input id="custCity" class="form-control" type="text" value="Dhaka">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="custEmail">Email</label>
+              <input id="custEmail" class="form-control" type="email">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="custAddress">Address</label>
+              <input id="custAddress" class="form-control" type="text">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="custNote">Concierge Note</label>
+              <textarea id="custNote" class="form-control" rows="2" placeholder="Preferred sizes, gifting preferences..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-v-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-v-gold">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ORDER DETAIL OFFCANVAS DRAWER ==================== -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="orderDrawer" style="width: min(520px, 100vw);">
+    <div class="offcanvas-header">
+      <div>
+        <span class="view-eyebrow mb-0">Order Inspection</span>
+        <h5 class="offcanvas-title serif mb-0" id="orderDrawerTitle">Order #VL-000000</h5>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body p-4" id="orderDrawerBody"></div>
+  </div>
+
+  <!-- ==================== CUSTOMER PROFILE OFFCANVAS DRAWER ==================== -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="customerDrawer" style="width: min(480px, 100vw);">
+    <div class="offcanvas-header">
+      <div>
+        <span class="view-eyebrow mb-0">Customer Profile</span>
+        <h5 class="offcanvas-title serif mb-0" id="customerDrawerTitle">Customer</h5>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body p-4" id="customerDrawerBody"></div>
+  </div>
+
+  <!-- ==================== PRINTABLE INVOICE MODAL ==================== -->
+  <div class="modal fade" id="invoiceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title serif mb-0">Vellora Order Invoice</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div id="invoicePrintable" class="invoice-sheet"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-v-soft" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn-v-gold" id="printInvoiceBtn">Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LUXURY LOCK SCREEN OVERLAY ==================== -->
+  <div class="lock-overlay d-none" id="lockOverlay">
+    <div class="lock-card">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <img src="images/logo-mark.svg" alt="Vellora" width="44" height="44">
+        <div>
+          <div class="serif fw-bold fs-5" style="letter-spacing:.18em;">VELLORA</div>
+          <div style="font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--a-gold-light);">Admin Studio Locked</div>
+        </div>
+      </div>
+      <p class="small mb-3" style="color:rgba(255,255,255,.68);">Enter the studio passcode to resume managing orders, inventory and catalogue settings.</p>
+      <form id="unlockForm">
+        <div class="mb-3">
+          <label class="form-label text-white-50" for="unlockEmail">Admin Email</label>
+          <input id="unlockEmail" class="form-control" type="email" value="admin@vellora.com" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-white-50" for="unlockPass">Passcode</label>
+          <input id="unlockPass" class="form-control" type="password" value="vellora2026" required>
+          <div class="form-text" style="color:rgba(232,207,148,.75);">Demo passcode: <code>vellora2026</code></div>
+        </div>
+        <div id="unlockError" class="text-danger small mb-2 d-none">Incorrect passcode. Try <strong>vellora2026</strong>.</div>
+        <button type="submit" class="btn-v-gold w-100 justify-content-center py-2">Unlock Admin Studio</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST STACK ==================== -->
+  <div class="admin-toast-stack" id="adminToastStack" aria-live="polite"></div>
+
+  <!-- Scripts: Bootstrap 5, Vellora product catalog, Admin Data Engine, Admin UI Controller -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/admin-data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
