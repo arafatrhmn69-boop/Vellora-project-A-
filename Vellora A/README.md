@@ -1,64 +1,31 @@
-# Vellora — Static Ecommerce Demo
+# Vellora
 
-Vellora is a complete multi-page ecommerce front end built **only** with HTML, CSS, Bootstrap 5 (CDN), and vanilla JavaScript. There is no React, jQuery, backend, database, build tool, or npm step.
+Vellora is a multi-page ecommerce demo with the original storefront and Admin Studio design. The frontend uses HTML, CSS, Bootstrap 5, and vanilla JavaScript. The backend uses object-oriented PHP and SQLite through PDO. No package manager, build step, or separate database server is needed.
 
-## Open it
+## Run locally
 
-Double-click `index.html`. It works directly from the file system in a browser. An internet connection is needed for the Bootstrap CDN and the Picsum/Placehold placeholder photos.
+Requirements: PHP 8.1+ with `pdo_sqlite` enabled. From the repository root:
 
-The project root below is the `vellora/` folder from the request:
-
-```text
-vellora/
-  index.html
-  categories.html
-  products.html
-  gym.html
-  product.html
-  cart.html
-  checkout.html
-  admin.html
-  css/style.css
-  css/admin.css
-  js/products.js
-  js/main.js
-  js/cart.js
-  js/admin-data.js
-  js/admin.js
-  images/logo-mark.svg
-  images/README.txt
-  README.md
+```sh
+cd 'Vellora A'
+VELLORA_ADMIN_PASSWORD='replace-with-your-own-passcode' php -S 0.0.0.0:8000 -t public
 ```
 
-## What each JavaScript file does
+Open `http://localhost:8000/`. For [Admin Studio](http://localhost:8000/admin.html), sign in with `admin@vellora.com` and the passcode you set. If no passcode is configured, admin sign-in is disabled. The site needs internet access for Bootstrap and the existing placeholder photos. Do not open the HTML files directly; they need the PHP server.
 
-- `js/products.js` — builds the 11 categories and 135 products (5 photos each) and automatically applies live Admin Studio overrides from `localStorage`.
-- `js/cart.js` — saves cart lines in `localStorage`, changes quantities, removes items, applies promo codes, and calculates live totals & delivery rules.
-- `js/main.js` — shared navbar/footer, optional announcement bar, cart badges, cards, search/filter/sort helpers, newsletter sync, and Add to Cart clicks.
-- `js/admin-data.js` — Admin Studio data, analytics, seeding, CSV/JSON export & import, and live `localStorage` bridge.
-- `js/admin.js` — interactive UI controller for all 11 Admin Studio modules, SVG charts, drawers, modals, printable invoices, and dark/light theme.
+The first request creates `var/vellora.sqlite` and seeds the original 11 categories, 135 products, and demo admin records. Set `VELLORA_DB_PATH` to use a different SQLite file. Keep the database and `app/` outside the web document root; serve only `public/`. The web server user needs write access to the database directory. Browser-only records from the old demo are not migrated automatically; existing Admin Studio JSON backups can be restored from Settings.
 
-## Pages
+## How it works
 
-- `index.html` — hero, category cards, featured products, footer.
-- `categories.html` — searchable/filterable category browsing.
-- `products.html` — all products with category, price, search, sort, and Load More.
-- `gym.html` — dedicated Gym Accessories page with gym-specific filters.
-- `product.html?id=wallets-01` — one dynamic detail page; change the `id` in the URL.
-- `cart.html` — quantity changes, remove, promo codes, totals.
-- `checkout.html` — order form with front-end validation; saves placed orders directly into Admin Studio.
-- `admin.html` — **Vellora Admin Studio**: Dashboard, Analytics, Orders (with printable invoices & manual order creation), Products CRUD + bulk actions, Inventory control, Categories CRUD, Customers VIP CRM, Coupons & Promos, Subscribers, Activity Log, and Settings & JSON/CSV Backups.
+- `public/`: storefront, Admin Studio, original styles and assets, and the PHP API entry point. JavaScript handles rendering, filters, charts, and interactive controls.
+- `app/Http.php`: same-origin API requests and server-side admin authentication.
+- `app/Store.php`: SQLite access, server-owned demo initialization, and transactional admin saves with revision checks. Admin records are stored as JSON collections inside SQLite, matching the existing backup format.
+- `app/Cart.php` and `app/Commerce.php`: cart persistence, newsletter sign-ups, and checkout. The server checks stock and promotions and calculates the total. Order creation, stock updates, promo redemption, and cart clearing commit together.
 
-## Good first edits for a beginner
+Admin Studio retains catalog and inventory controls, orders, customer records, promo codes, subscribers, analytics, and backups. Reload an open admin page to see activity from other sessions. Checkout does not collect or verify real payments and does not arrange shipments. Use the PHP development server only for local development or a demo; use HTTPS and a production web server for deployment.
 
-1. Change brand colours in the `:root` section of `css/style.css`.
-2. Edit a product name or price in `js/products.js`.
-3. Replace Picsum links with real files inside `images/` (see `images/README.txt`).
-4. Add another category object and name list in `js/products.js`.
-5. Change the free-delivery amount or fee at the top of `js/cart.js`.
+## Run backend tests
 
-## Notes
-
-- Checkout does not send data anywhere. It is a front-end demo success state.
-- To reset the demo cart, open your browser console and run `VelloraCart.clearCart()`.
-- All scripts are classic `<script src="...">` files, not modules, so `file://` pages can load them without a server.
+```sh
+php tests/smoke.php
+```

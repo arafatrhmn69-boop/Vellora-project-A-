@@ -45,12 +45,7 @@
   }
 
   function getStoreSettings() {
-    try {
-      const raw = localStorage.getItem("vellora_settings_v1");
-      return raw ? JSON.parse(raw) : {};
-    } catch (error) {
-      return {};
-    }
+    return (window.VelloraState || {}).settings || {};
   }
 
   function headerHTML() {
@@ -176,46 +171,31 @@
     }, 2700);
   }
 
-  function saveSubscriber(email) {
-    const clean = String(email || "").trim().toLowerCase();
-    if (!clean) return;
-    try {
-      const key = "vellora_subscribers_v1";
-      const raw = localStorage.getItem(key);
-      const list = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(list) && !list.some(function (s) { return s.email === clean; })) {
-        list.unshift({
-          id: "sub-" + Date.now(),
-          email: clean,
-          source: "Storefront Footer",
-          date: new Date().toISOString().slice(0, 10),
-          status: "Subscribed"
-        });
-        localStorage.setItem(key, JSON.stringify(list));
-      }
-    } catch (error) {
-      // ignore storage errors
-    }
-  }
-
   function bindNewsletter() {
     if (state.newsletterBound) return;
-    document.addEventListener("submit", function (event) {
+    document.addEventListener("submit", async function (event) {
       if (!event.target || event.target.id !== "newsletterForm") return;
       event.preventDefault();
       const input = event.target.querySelector("input");
-      if (input && input.value) {
-        saveSubscriber(input.value);
+      if (!input || !input.value) return;
+      const button = event.target.querySelector("button[type=submit]");
+      if (button) button.disabled = true;
+      try {
+        await VelloraAPI.post("subscribe", { email: input.value });
         input.value = "";
+        toast("Thanks for joining Vellora Notes.", "Vellora Notes");
+      } catch (error) {
+        toast(error.message, "Subscription was not saved");
+      } finally {
+        if (button) button.disabled = false;
       }
-      toast("Thanks for joining Vellora Notes. Your subscription is now visible in Admin Studio.", "Vellora Notes");
     });
     state.newsletterBound = true;
   }
 
   function bindAddToCart() {
     if (state.addBound) return;
-    document.addEventListener("click", function (event) {
+    document.addEventListener("click", async function (event) {
       if (!event.target || typeof event.target.closest !== "function") return;
       const button = event.target.closest("[data-add-to-cart]");
       if (!button || !window.VelloraCart) return;
@@ -231,6 +211,7 @@
       const product = getProductById(id);
       if (!product) return;
       window.VelloraCart.addItem(id, qty);
+      try { await VelloraCart.whenSaved(); } catch (error) { return; }
       toast(qty + " × " + product.name + " added to your cart.", "Added to cart");
 
       // The product page's Order Now button uses this attribute.

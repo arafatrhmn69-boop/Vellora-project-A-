@@ -2075,24 +2075,29 @@
     const form = document.getElementById("unlockForm");
     const err = document.getElementById("unlockError");
 
-    if (sessionStorage.getItem("vellora_admin_locked") === "true") {
-      overlay.classList.remove("d-none");
-    }
+    overlay.classList.toggle("d-none", !!(window.VelloraState || {}).authenticated);
 
-    lockBtn.addEventListener("click", function () {
-      sessionStorage.setItem("vellora_admin_locked", "true");
-      err.classList.add("d-none");
-      overlay.classList.remove("d-none");
+    lockBtn.addEventListener("click", async function () {
+      try {
+        if (DB.hasPendingChanges()) throw new Error("Wait for your changes to finish saving before locking.");
+        await VelloraAPI.post("logout");
+        window.location.reload();
+      } catch (error) {
+        toast(error.message, "Could not lock session", "danger");
+      }
     });
 
-    form.addEventListener("submit", function (e) {
+    form.addEventListener("submit", async function (e) {
       e.preventDefault();
-      const pass = document.getElementById("unlockPass").value;
-      if (pass === "vellora2026" || pass === "admin") {
-        sessionStorage.removeItem("vellora_admin_locked");
-        overlay.classList.add("d-none");
-        toast("Welcome back to Vellora Admin Studio.", "Session unlocked", "success");
-      } else {
+      err.classList.add("d-none");
+      try {
+        await VelloraAPI.post("login", {
+          email: document.getElementById("unlockEmail").value,
+          password: document.getElementById("unlockPass").value
+        });
+        window.location.reload();
+      } catch (error) {
+        err.textContent = error.message;
         err.classList.remove("d-none");
       }
     });
@@ -2348,16 +2353,23 @@
       window.print();
     });
 
-    // Live cross-tab sync (e.g., if an order is placed on checkout.html in another tab)
-    window.addEventListener("storage", function (e) {
-      if (e.key && e.key.indexOf("vellora_") === 0) {
-        renderCurrentView();
-      }
+    window.addEventListener("vellora:admin-save-error", function (e) {
+      const banner = document.createElement("div");
+      banner.className = "alert alert-danger position-fixed bottom-0 start-50 translate-middle-x shadow";
+      banner.style.zIndex = "2000";
+      banner.setAttribute("role", "alert");
+      banner.textContent = e.detail + " Changes were not saved. Reload this page before editing again.";
+      document.body.appendChild(banner);
+    });
+    window.addEventListener("beforeunload", function (e) {
+      if (DB.hasPendingChanges()) { e.preventDefault(); e.returnValue = ""; }
     });
   }
 
   // ==================== BOOTSTRAP ====================
   document.addEventListener("DOMContentLoaded", function () {
+    initLockScreen();
+    if (!(window.VelloraState || {}).authenticated) return;
     ui.productModal = new bootstrap.Modal(document.getElementById("productModal"));
     ui.categoryModal = new bootstrap.Modal(document.getElementById("categoryModal"));
     ui.couponModal = new bootstrap.Modal(document.getElementById("couponModal"));
@@ -2368,7 +2380,6 @@
     ui.customerDrawer = new bootstrap.Offcanvas(document.getElementById("customerDrawer"));
 
     initTheme();
-    initLockScreen();
     bindGlobalSearch();
     bindEvents();
 

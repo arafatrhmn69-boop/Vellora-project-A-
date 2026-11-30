@@ -1,62 +1,48 @@
-/* ============================================================
-   cart.js
-   ------------------------------------------------------------
-   The cart is a small array saved in localStorage.
-   Example saved value: [{"id":"wallets-01","qty":2}]
-   No server or database is used.
-   ============================================================ */
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "vellora_cart_v1";
-  const COUPON_STORAGE_KEY = "vellora_cart_coupon_v1";
-  const DEFAULT_FREE_SHIPPING_FROM = 5000;
-  const DEFAULT_SHIPPING_FEE = 120;
+  const initial = window.VelloraState || {};
+  let items = initial.cart?.items || [];
+  let couponCode = initial.cart?.couponCode || "";
+  let pending = Promise.resolve();
+  let savedCart = { items, couponCode };
+  let generation = 0;
+  let isSaving = false;
+
+  function persist() {
+    const version = ++generation;
+    isSaving = true;
+    const cart = { items: items.map(line => ({ ...line })), couponCode };
+    pending = pending.catch(() => {}).then(async () => {
+      try {
+        await VelloraAPI.post("cart", cart);
+        savedCart = cart;
+      } catch (error) {
+        if (version === generation) {
+          items = savedCart.items;
+          couponCode = savedCart.couponCode;
+          notify();
+          window.dispatchEvent(new Event("vellora:cart-save-error"));
+        }
+        if (window.VelloraUI) VelloraUI.toast(error.message, "Cart could not be saved");
+        throw error;
+      } finally {
+        if (version === generation) isSaving = false;
+      }
+    });
+    pending.catch(() => {});
+  }
+
+  function notify() {
+    document.dispatchEvent(new CustomEvent("vellora:cart-updated"));
+  }
 
   function getStoreSettings() {
-    try {
-      const raw = localStorage.getItem("vellora_settings_v1");
-      const parsed = raw ? JSON.parse(raw) : {};
-      return {
-        freeShippingFrom: typeof parsed.freeShippingFrom === "number" && parsed.freeShippingFrom >= 0
-          ? parsed.freeShippingFrom
-          : DEFAULT_FREE_SHIPPING_FROM,
-        shippingFee: typeof parsed.shippingFee === "number" && parsed.shippingFee >= 0
-          ? parsed.shippingFee
-          : DEFAULT_SHIPPING_FEE
-      };
-    } catch (error) {
-      return {
-        freeShippingFrom: DEFAULT_FREE_SHIPPING_FROM,
-        shippingFee: DEFAULT_SHIPPING_FEE
-      };
-    }
+    return { freeShippingFrom: 5000, shippingFee: 120, ...initial.settings };
   }
 
-  function getSavedCoupons() {
-    try {
-      const raw = localStorage.getItem("vellora_coupons_v1");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (error) {
-      // Fallback to default demo coupons below
-    }
-    return [
-      { id: "cpn-1", code: "VELLORA10", type: "percent", value: 10, minOrder: 2000, active: true, maxUses: 200, used: 42, expires: "2026-12-31" },
-      { id: "cpn-2", code: "LUXE500", type: "fixed", value: 500, minOrder: 4000, active: true, maxUses: 100, used: 19, expires: "2026-12-31" },
-      { id: "cpn-3", code: "FREESHIP", type: "shipping", value: 0, minOrder: 1000, active: true, maxUses: 300, used: 65, expires: "2026-12-31" }
-    ];
-  }
-
-  function getActiveCouponCode() {
-    try {
-      return localStorage.getItem(COUPON_STORAGE_KEY) || "";
-    } catch (error) {
-      return "";
-    }
-  }
+  function getSavedCoupons() { return initial.coupons || []; }
+  function getActiveCouponCode() { return couponCode; }
 
   function validateCoupon(code, subtotal) {
     const clean = String(code || "").trim().toUpperCase();
@@ -86,44 +72,19 @@
     const subtotal = lines.reduce(function (sum, line) { return sum + line.subtotal; }, 0);
     const check = validateCoupon(code, subtotal);
     if (!check.valid) return check;
-    try {
-      localStorage.setItem(COUPON_STORAGE_KEY, check.coupon.code.toUpperCase());
-    } catch (error) {
-      // ignore
-    }
-    try {
-      window.dispatchEvent(new CustomEvent("vellora:cart-updated"));
-    } catch (error) {}
+    couponCode = check.coupon.code.toUpperCase();
+    persist();
+    notify();
     return { valid: true, coupon: check.coupon, message: "Promo code " + check.coupon.code + " applied!" };
   }
 
   function removeCoupon() {
-    try {
-      localStorage.removeItem(COUPON_STORAGE_KEY);
-    } catch (error) {}
-    try {
-      window.dispatchEvent(new CustomEvent("vellora:cart-updated"));
-    } catch (error) {}
+    couponCode = "";
+    persist();
+    notify();
   }
 
-  // Read and clean the saved cart. try/catch protects private browsing modes.
-  function readCart() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter(function (item) { return item && item.id; })
-        .map(function (item) {
-          return {
-            id: String(item.id),
-            qty: Math.max(1, Math.min(99, parseInt(item.qty, 10) || 1))
-          };
-        });
-    } catch (error) {
-      return [];
-    }
-  }
+  function readCart() { return items.map(line => ({ ...line })); }
 
   function allProducts() {
     return window.VELLORA_PRODUCTS || [];
@@ -134,19 +95,11 @@
   }
 
   // Save the cart, then tell the page that something changed.
-  function writeCart(items) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch (error) {
-      // The site still works for this visit even if storage is blocked.
-    }
-    try {
-      window.dispatchEvent(new CustomEvent("vellora:cart-updated"));
-    } catch (error) {
-      // CustomEvent is supported by modern browsers.
-    }
-    updateBadges();
-    return items;
+  function writeCart(nextItems) {
+    items = nextItems;
+    persist();
+    notify();
+    return nextItems;
   }
 
   function getCart() {
@@ -157,7 +110,7 @@
   function addItem(id, qty) {
     const amount = Math.max(1, Math.min(99, parseInt(qty, 10) || 1));
     if (!findProduct(id)) return null;
-    const items = readCart();
+    const items = getCart();
     const existing = items.find(function (item) { return item.id === String(id); });
     if (existing) {
       existing.qty = Math.max(1, Math.min(99, existing.qty + amount));
@@ -181,12 +134,12 @@
   }
 
   function removeItem(id) {
-    const items = readCart().filter(function (item) { return item.id !== String(id); });
+    const items = getCart().filter(function (item) { return item.id !== String(id); });
     return writeCart(items);
   }
 
   function clearCart() {
-    removeCoupon();
+    couponCode = "";
     return writeCart([]);
   }
 
@@ -221,9 +174,9 @@
       if (check.valid && check.coupon) {
         appliedCoupon = check.coupon;
         if (appliedCoupon.type === "percent") {
-          discount = Math.round((subtotal * Number(appliedCoupon.value || 0)) / 100);
+          discount = Math.min(subtotal, Math.round((subtotal * Math.max(0, Number(appliedCoupon.value || 0))) / 100));
         } else if (appliedCoupon.type === "fixed") {
-          discount = Math.min(subtotal, Number(appliedCoupon.value || 0));
+          discount = Math.min(subtotal, Math.max(0, Number(appliedCoupon.value || 0)));
         } else if (appliedCoupon.type === "shipping") {
           shipping = 0;
         }
@@ -272,9 +225,23 @@
     getActiveCouponCode: getActiveCouponCode,
     formatPrice: formatPrice,
     updateBadges: updateBadges,
-    storageKey: STORAGE_KEY
+    whenSaved: () => pending,
+    checkoutComplete: () => {
+      items = [];
+      couponCode = "";
+      savedCart = { items, couponCode };
+      updateBadges();
+    }
   };
 
+  document.addEventListener("click", async function (event) {
+    const link = event.target.closest?.("a[href]");
+    if (!isSaving || !link || event.defaultPrevented || event.button !== 0 || event.metaKey
+      || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute("download")
+      || link.origin !== location.origin || link.href.split("#")[0] === location.href.split("#")[0]) return;
+    event.preventDefault();
+    try { await pending; location.href = link.href; } catch (error) { /* Already reported. */ }
+  });
   document.addEventListener("DOMContentLoaded", updateBadges);
   document.addEventListener("vellora:cart-updated", updateBadges);
 })();

@@ -34,7 +34,7 @@
         </nav>
         <span class="eyebrow text-gold">Your selection</span>
         <h1>Shopping cart</h1>
-        <p>Change quantities, remove pieces and see your total instantly. Cart data stays in this browser with localStorage.</p>
+        <p>Change quantities, remove pieces and see your total instantly. Your cart is saved for this browser session.</p>
       </div>
     </section>
 
@@ -55,11 +55,12 @@
   <div id="site-footer"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/products.js"></script>
+  <script src="api.php"></script>
+  <script src="js/api.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/main.js"></script>
   <script>
-    // cart.html: render lines from localStorage and handle all cart actions.
+    // cart.html: render saved cart lines and handle all cart actions.
     document.addEventListener("DOMContentLoaded", function () {
       VelloraUI.mountLayout();
 
@@ -193,6 +194,7 @@
         renderCart();
       });
 
+      window.addEventListener("vellora:cart-save-error", renderCart);
       renderCart();
     });
   </script>

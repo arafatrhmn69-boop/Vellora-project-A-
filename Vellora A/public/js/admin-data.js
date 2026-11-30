@@ -1,24 +1,39 @@
 /* ============================================================
    admin-data.js
    ------------------------------------------------------------
-   Complete data, persistence, analytics and export/import engine
-   for Vellora Admin Studio. Syncs live with the storefront via
-   localStorage so edits immediately reflect across all pages.
+   Admin Studio view data, analytics and backups.
+   Changes are saved transactionally through the PHP API.
    ============================================================ */
 (function () {
   "use strict";
 
-  const KEYS = {
-    products: "vellora_admin_products_v1",
-    categories: "vellora_admin_categories_v1",
-    orders: "vellora_orders_v1",
-    coupons: "vellora_coupons_v1",
-    subscribers: "vellora_subscribers_v1",
-    settings: "vellora_settings_v1",
-    activity: "vellora_activity_v1",
-    customersExtra: "vellora_customers_extra_v1",
-    seeded: "vellora_admin_seeded_v1"
-  };
+  const KEYS = Object.fromEntries(["products", "categories", "orders", "coupons", "subscribers", "settings", "activity", "customersExtra"].map(key => [key, key]));
+  const initial = window.VelloraState || {};
+  let data = initial.data || {};
+  let versions = initial.versions || {};
+  let dirty = {};
+  let saving = false;
+  let blocked = false;
+
+  async function flush() {
+    if (saving || blocked || !Object.keys(dirty).length) return;
+    saving = true;
+    const changes = dirty;
+    dirty = {};
+    try {
+      const snapshot = await VelloraAPI.post("admin-save", { changes, versions });
+      data = { ...snapshot.data, ...dirty };
+      versions = snapshot.versions;
+      syncWindowGlobals();
+      window.dispatchEvent(new Event("vellora:admin-synced"));
+    } catch (error) {
+      blocked = true;
+      window.dispatchEvent(new CustomEvent("vellora:admin-save-error", { detail: error.message }));
+    } finally {
+      saving = false;
+      if (!blocked) flush();
+    }
+  }
 
   const DEFAULT_SETTINGS = {
     storeName: "VELLORA",
@@ -44,188 +59,18 @@
 
   const ORDER_STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
 
-  function readJSON(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      return parsed == null ? fallback : parsed;
-    } catch (error) {
-      return fallback;
-    }
-  }
-
-  function writeJSON(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-      // Ignore quota or private-mode errors
-    }
-  }
-
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
   }
 
-  function daysAgoISO(daysAgo, hourOffset) {
-    const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    d.setHours(10 + (hourOffset % 11), (daysAgo * 17) % 59, 0, 0);
-    return d.toISOString();
+  function readJSON(key, fallback) {
+    return clone(data[key] ?? fallback);
   }
 
-  function buildSeedOrders(productList) {
-    const byId = {};
-    productList.forEach(function (p) { byId[p.id] = p; });
-    function pick(id, fallbackIdx) {
-      return byId[id] || productList[fallbackIdx % productList.length];
-    }
-
-    const templates = [
-      { id: "VL-894201", days: 0, name: "Nadia Tasnim", phone: "01712-448910", email: "nadia.t@gmail.com", city: "Dhaka", address: "Flat 6B, House 14, Road 7, Dhanmondi", payment: "bKash", pStatus: "Paid", status: "Pending", items: [["watches-01", 1], ["perfumes-01", 1]], coupon: "VELLORA10", discountRate: 0.1, note: "Gift wrap requested" },
-      { id: "VL-894198", days: 0, name: "Tanvir Hossain", phone: "01819-332190", email: "tanvir.h@outlook.com", city: "Dhaka", address: "House 42, Sector 4, Uttara", payment: "Cash on Delivery", pStatus: "Unpaid", status: "Pending", items: [["wallets-01", 1], ["leather-belts-01", 1]], note: "Deliver after 5 PM" },
-      { id: "VL-894194", days: 1, name: "Farzana Akter", phone: "01911-776542", email: "farzana.akter@gmail.com", city: "Chattogram", address: "21 CDA Avenue, Nasirabad", payment: "Nagad", pStatus: "Paid", status: "Confirmed", items: [["jewellery-01", 1], ["jewellery-06", 1]], note: "" },
-      { id: "VL-894189", days: 1, name: "Mahmudul Hasan", phone: "01715-990231", email: "mahmud.hasan@gmail.com", city: "Dhaka", address: "Road 19, Block E, Banani", payment: "Card on Delivery", pStatus: "Unpaid", status: "Processing", items: [["shoes-01", 1], ["socks-01", 2]], note: "EU 42 size confirmed" },
-      { id: "VL-894182", days: 2, name: "Sadia Afrin", phone: "01678-114509", email: "sadia.afrin@yahoo.com", city: "Sylhet", address: "Zindabazar Main Road, House 8", payment: "bKash", pStatus: "Paid", status: "Shipped", items: [["perfumes-02", 1], ["sunglasses-01", 1]], coupon: "LUXE500", fixedDiscount: 500, note: "Steadfast Courier #SF-9021" },
-      { id: "VL-894177", days: 2, name: "Rafiqul Islam", phone: "01711-225890", email: "rafiq.islam@gmail.com", city: "Dhaka", address: "House 9, Road 104, Gulshan 2", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["watches-02", 1], ["wallets-02", 1], ["leather-belts-03", 1]], note: "VIP repeat customer" },
-      { id: "VL-894170", days: 3, name: "Zarin Tasnim", phone: "01841-662019", email: "zarin.t@gmail.com", city: "Dhaka", address: "Bashundhara R/A, Block D, Road 5", payment: "Cash on Delivery", pStatus: "Paid", status: "Delivered", items: [["gym-accessories-01", 1], ["gym-accessories-02", 1], ["gym-accessories-08", 1]], note: "Gym starter kit" },
-      { id: "VL-894164", days: 4, name: "Imran Chowdhury", phone: "01730-884122", email: "imran.chy@gmail.com", city: "Chattogram", address: "Agrabad Commercial Area, Lane 4", payment: "Nagad", pStatus: "Paid", status: "Delivered", items: [["punjabis-01", 1], ["punjabis-03", 1]], coupon: "VELLORA10", discountRate: 0.1, note: "" },
-      { id: "VL-894158", days: 5, name: "Nusrat Jahan", phone: "01922-450118", email: "nusrat.j@gmail.com", city: "Dhaka", address: "Mirpur DOHS, Avenue 3, House 214", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["sunglasses-03", 1], ["water-bottles-01", 2]], note: "" },
-      { id: "VL-894151", days: 6, name: "Shafiq Ahmed", phone: "01716-309871", email: "shafiq.a@gmail.com", city: "Rajshahi", address: "Shaheb Bazar, Zero Point, Building 12", payment: "Cash on Delivery", pStatus: "Unpaid", status: "Cancelled", items: [["shoes-03", 1]], note: "Customer requested size unavailable" },
-      { id: "VL-894145", days: 7, name: "Rafiqul Islam", phone: "01711-225890", email: "rafiq.islam@gmail.com", city: "Dhaka", address: "House 9, Road 104, Gulshan 2", payment: "Card on Delivery", pStatus: "Paid", status: "Delivered", items: [["perfumes-05", 1], ["punjabis-02", 1]], note: "Express same-day delivery" },
-      { id: "VL-894139", days: 8, name: "Maliha Rahman", phone: "01812-774310", email: "maliha.r@gmail.com", city: "Dhaka", address: "Baridhara DOHS, Road 4, House 18", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["jewellery-03", 1], ["jewellery-05", 1], ["perfumes-03", 1]], note: "Anniversary gift box" },
-      { id: "VL-894132", days: 9, name: "Ashraful Alam", phone: "01718-552104", email: "ashraf.alam@gmail.com", city: "Khulna", address: "Sonadanga R/A, Phase 2, House 11", payment: "Cash on Delivery", pStatus: "Paid", status: "Delivered", items: [["wallets-04", 2], ["leather-belts-02", 1]], note: "" },
-      { id: "VL-894126", days: 11, name: "Nadia Tasnim", phone: "01712-448910", email: "nadia.t@gmail.com", city: "Dhaka", address: "Flat 6B, House 14, Road 7, Dhanmondi", payment: "Nagad", pStatus: "Paid", status: "Delivered", items: [["gym-accessories-04", 1], ["water-bottles-02", 1], ["socks-03", 2]], note: "" },
-      { id: "VL-894118", days: 12, name: "Kamrul Hasan", phone: "01755-881092", email: "kamrul.h@gmail.com", city: "Cumilla", address: "Kandirpar, Station Road, Apt 4A", payment: "Cash on Delivery", pStatus: "Paid", status: "Delivered", items: [["watches-04", 1]], note: "" },
-      { id: "VL-894112", days: 14, name: "Tahmina Sultana", phone: "01914-330982", email: "tahmina.s@gmail.com", city: "Dhaka", address: "Lalmatia Block C, House 5/4", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["sunglasses-02", 1], ["jewellery-04", 1]], coupon: "FREESHIP", freeShip: true, note: "" },
-      { id: "VL-894105", days: 16, name: "Farhan Sadik", phone: "01721-904512", email: "farhan.s@gmail.com", city: "Dhaka", address: "Niketan Society, Road 6, Block B", payment: "Card on Delivery", pStatus: "Paid", status: "Delivered", items: [["shoes-02", 1], ["leather-belts-04", 1], ["wallets-03", 1]], note: "" },
-      { id: "VL-894098", days: 18, name: "Sadia Afrin", phone: "01678-114509", email: "sadia.afrin@yahoo.com", city: "Sylhet", address: "Zindabazar Main Road, House 8", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["punjabis-05", 1], ["socks-04", 1]], note: "" },
-      { id: "VL-894091", days: 20, name: "Mehedi Hasan", phone: "01815-610293", email: "mehedi.h@gmail.com", city: "Chattogram", address: "GEC Circle, East Nasirabad, House 33", payment: "Cash on Delivery", pStatus: "Paid", status: "Delivered", items: [["gym-accessories-03", 1], ["gym-accessories-06", 1], ["gym-accessories-07", 1]], note: "" },
-      { id: "VL-894085", days: 22, name: "Sabina Yasmin", phone: "01713-772145", email: "sabina.y@gmail.com", city: "Dhaka", address: "Gulshan 1, Road 23, House 16", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["watches-07", 1], ["perfumes-06", 1]], coupon: "VELLORA10", discountRate: 0.1, note: "Gift message included" },
-      { id: "VL-894078", days: 24, name: "Rashedul Karim", phone: "01917-449021", email: "rashed.k@gmail.com", city: "Dhaka", address: "Mohammadpur, Iqbal Road, House 12", payment: "Nagad", pStatus: "Paid", status: "Delivered", items: [["wallets-05", 1], ["sunglasses-05", 1], ["water-bottles-03", 1]], note: "" },
-      { id: "VL-894070", days: 26, name: "Maliha Rahman", phone: "01812-774310", email: "maliha.r@gmail.com", city: "Dhaka", address: "Baridhara DOHS, Road 4, House 18", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["shoes-06", 1], ["punjabis-08", 1]], note: "" },
-      { id: "VL-894063", days: 28, name: "Jubayer Ahmed", phone: "01742-119843", email: "jubayer.a@gmail.com", city: "Sylhet", address: "Amberkhana, Road 2, House 19", payment: "Cash on Delivery", pStatus: "Paid", status: "Delivered", items: [["leather-belts-06", 1], ["wallets-07", 1]], note: "" },
-      { id: "VL-894055", days: 29, name: "Nusrat Jahan", phone: "01922-450118", email: "nusrat.j@gmail.com", city: "Dhaka", address: "Mirpur DOHS, Avenue 3, House 214", payment: "bKash", pStatus: "Paid", status: "Delivered", items: [["watches-03", 1], ["jewellery-02", 1]], note: "" }
-    ];
-
-    return templates.map(function (t, idx) {
-      const items = t.items.map(function (pair, pIdx) {
-        const prod = pick(pair[0], idx + pIdx);
-        return {
-          id: prod.id,
-          name: prod.name,
-          category: prod.category,
-          categoryName: prod.categoryName,
-          price: prod.price,
-          qty: pair[1],
-          image: prod.images && prod.images[0] ? prod.images[0] : ""
-        };
-      });
-      const subtotal = items.reduce(function (s, item) { return s + item.price * item.qty; }, 0);
-      let discount = 0;
-      if (t.discountRate) discount = Math.round(subtotal * t.discountRate);
-      if (t.fixedDiscount) discount = Math.min(subtotal, t.fixedDiscount);
-      const shipping = t.freeShip || subtotal >= 5000 ? 0 : 120;
-      const total = Math.max(0, subtotal - discount) + shipping;
-      return {
-        id: t.id,
-        date: daysAgoISO(t.days, idx),
-        customerName: t.name,
-        phone: t.phone,
-        email: t.email,
-        address: t.address,
-        city: t.city,
-        postal: t.city === "Dhaka" ? "1212" : "4000",
-        notes: "",
-        payment: t.payment,
-        paymentStatus: t.pStatus,
-        transactionNote: t.payment === "bKash" || t.payment === "Nagad" ? "TRX" + (780210 + idx * 31) : "",
-        status: t.status,
-        couponCode: t.coupon || "",
-        subtotal: subtotal,
-        discount: discount,
-        shipping: shipping,
-        total: total,
-        items: items,
-        adminNote: t.note || ""
-      };
-    });
-  }
-
-  function buildSeedCoupons() {
-    return [
-      { id: "cpn-1", code: "VELLORA10", description: "10% off storewide for welcome shoppers", type: "percent", value: 10, minOrder: 2000, maxUses: 200, used: 42, expires: "2026-12-31", active: true },
-      { id: "cpn-2", code: "LUXE500", description: "৳500 instant off on orders over ৳4,000", type: "fixed", value: 500, minOrder: 4000, maxUses: 100, used: 19, expires: "2026-12-31", active: true },
-      { id: "cpn-3", code: "FREESHIP", description: "Complimentary delivery on orders over ৳1,000", type: "shipping", value: 0, minOrder: 1000, maxUses: 300, used: 65, expires: "2026-12-31", active: true },
-      { id: "cpn-4", code: "GYM15", description: "15% seasonal discount on training essentials", type: "percent", value: 15, minOrder: 2500, maxUses: 80, used: 80, expires: "2026-11-15", active: false }
-    ];
-  }
-
-  function buildSeedSubscribers() {
-    return [
-      { id: "sub-1", email: "nadia.t@gmail.com", source: "Storefront Footer", date: "2026-11-29", status: "Subscribed" },
-      { id: "sub-2", email: "rafiq.islam@gmail.com", source: "Checkout Opt-in", date: "2026-11-27", status: "Subscribed" },
-      { id: "sub-3", email: "maliha.r@gmail.com", source: "Storefront Footer", date: "2026-11-24", status: "Subscribed" },
-      { id: "sub-4", email: "farhan.s@gmail.com", source: "VIP Concierge", date: "2026-11-22", status: "Subscribed" },
-      { id: "sub-5", email: "zarin.t@gmail.com", source: "Gym Edit Banner", date: "2026-11-20", status: "Subscribed" },
-      { id: "sub-6", email: "imran.chy@gmail.com", source: "Storefront Footer", date: "2026-11-18", status: "Subscribed" },
-      { id: "sub-7", email: "sabina.y@gmail.com", source: "VIP Concierge", date: "2026-11-14", status: "Subscribed" },
-      { id: "sub-8", email: "ashraf.alam@gmail.com", source: "Storefront Footer", date: "2026-11-10", status: "Unsubscribed" }
-    ];
-  }
-
-  function buildSeedActivity() {
-    return [
-      { id: "act-1", type: "order", title: "Order VL-894201 received", detail: "Nadia Tasnim ordered Aurelia Chronograph + Amber Noir EDP via bKash", actor: "Storefront", time: daysAgoISO(0, 1) },
-      { id: "act-2", type: "order", title: "Order VL-894182 shipped", detail: "Handed over to Steadfast Courier (#SF-9021) for Sylhet delivery", actor: "Arafat Rahman", time: daysAgoISO(1, 3) },
-      { id: "act-3", type: "inventory", title: "Low stock alert triggered", detail: "12 products are currently below the 10-unit restock threshold", actor: "System", time: daysAgoISO(1, 6) },
-      { id: "act-4", type: "coupon", title: "Promo VELLORA10 redeemed", detail: "42 of 200 total redemptions used so far", actor: "Storefront", time: daysAgoISO(2, 2) },
-      { id: "act-5", type: "product", title: "Featured collection refreshed", detail: "Updated editor picks across Watches, Wallets and Gym Edit", actor: "Arafat Rahman", time: daysAgoISO(3, 5) }
-    ];
-  }
-
-  // Ensure initial datasets exist while preserving any storefront orders/subscribers placed earlier.
-  function init() {
-    const defaultCats = window.VELLORA_DEFAULT_CATEGORIES || window.VELLORA_CATEGORIES || [];
-    const defaultProds = window.VELLORA_DEFAULT_PRODUCTS || window.VELLORA_PRODUCTS || [];
-
-    if (!localStorage.getItem(KEYS.categories)) {
-      writeJSON(KEYS.categories, clone(defaultCats));
-    }
-    if (!localStorage.getItem(KEYS.products)) {
-      writeJSON(KEYS.products, clone(defaultProds));
-    }
-    if (!localStorage.getItem(KEYS.settings)) {
-      writeJSON(KEYS.settings, clone(DEFAULT_SETTINGS));
-    }
-    if (!localStorage.getItem(KEYS.coupons)) {
-      writeJSON(KEYS.coupons, buildSeedCoupons());
-    }
-    if (!localStorage.getItem(KEYS.seeded)) {
-      const existingOrders = readJSON(KEYS.orders, []);
-      const seededOrders = buildSeedOrders(getProducts());
-      const existingIds = {};
-      existingOrders.forEach(function (o) { existingIds[o.id] = true; });
-      const mergedOrders = existingOrders.concat(
-        seededOrders.filter(function (o) { return !existingIds[o.id]; })
-      );
-      writeJSON(KEYS.orders, mergedOrders);
-
-      const existingSubs = readJSON(KEYS.subscribers, []);
-      const seededSubs = buildSeedSubscribers();
-      const subEmails = {};
-      existingSubs.forEach(function (s) { subEmails[s.email] = true; });
-      writeJSON(KEYS.subscribers, existingSubs.concat(
-        seededSubs.filter(function (s) { return !subEmails[s.email]; })
-      ));
-
-      const existingLogs = readJSON(KEYS.activity, []);
-      writeJSON(KEYS.activity, existingLogs.concat(buildSeedActivity()).slice(0, 120));
-
-      localStorage.setItem(KEYS.seeded, "true");
-    }
-
-    syncWindowGlobals();
+  function writeJSON(key, value) {
+    data[key] = clone(value);
+    dirty[key] = data[key];
+    queueMicrotask(flush);
   }
 
   function syncWindowGlobals() {
@@ -238,12 +83,12 @@
 
   // ---------- Getters ----------
   function getProducts() {
-    const list = readJSON(KEYS.products, window.VELLORA_DEFAULT_PRODUCTS || []);
+    const list = readJSON(KEYS.products, []);
     return Array.isArray(list) ? list : [];
   }
 
   function getCategories() {
-    const list = readJSON(KEYS.categories, window.VELLORA_DEFAULT_CATEGORIES || []);
+    const list = readJSON(KEYS.categories, []);
     return Array.isArray(list) ? list : [];
   }
 
@@ -879,9 +724,9 @@
     if (Array.isArray(data.orders)) writeJSON(KEYS.orders, data.orders);
     if (Array.isArray(data.coupons)) writeJSON(KEYS.coupons, data.coupons);
     if (Array.isArray(data.subscribers)) writeJSON(KEYS.subscribers, data.subscribers);
+    if (Array.isArray(data.activity)) writeJSON(KEYS.activity, data.activity);
     if (data.settings) writeJSON(KEYS.settings, data.settings);
     if (Array.isArray(data.customersExtra)) writeJSON(KEYS.customersExtra, data.customersExtra);
-    localStorage.setItem(KEYS.seeded, "true");
     syncWindowGlobals();
     logActivity("system", "Imported JSON store backup", "Restored snapshot from " + (data.exportedAt || "file"));
   }
@@ -926,18 +771,16 @@
   }
 
   function resetAllData() {
-    Object.values(KEYS).forEach(function (key) {
-      try { localStorage.removeItem(key); } catch (e) {}
-    });
-    init();
+    Object.entries(initial.seed || {}).forEach(([key, value]) => writeJSON(key, value));
+    syncWindowGlobals();
     logActivity("system", "Factory reset completed", "All catalogues, orders and settings restored to defaults");
   }
 
-  init();
+  syncWindowGlobals();
 
   window.VelloraAdminData = {
+    hasPendingChanges: () => !blocked && (saving || Object.keys(dirty).length > 0),
     ORDER_STATUSES: ORDER_STATUSES,
-    init: init,
     getProducts: getProducts,
     upsertProduct: upsertProduct,
     deleteProducts: deleteProducts,
